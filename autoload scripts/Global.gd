@@ -9,6 +9,7 @@ var savedLevels = [load("res://scn/Levels/first_level.tscn"),
 	load("res://scn/Levels/castle_level.tscn")]
 var is_axePicked = false
 var is_axeThrown = false
+var gate_knight_defeated := false
 var throwDirection = 0
 var is_dungeonGateOpen = false
 var playerMaxHealth = 80

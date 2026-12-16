@@ -13,7 +13,6 @@ func _ready():
 	Events.connect("quitPressed", Callable(self, "_on_quit_pressed"))
 	Events.connect("savePressed", Callable(self, "_on_save_pressed"))
 	Events.connect("loadPressed", Callable(self, "_on_load_pressed"))
-	Events.connect("bossDefeated", Callable(self, "_on_boss_defeated"))
 
 func _process(_delta):
 	if get_parent().has_node("Menu"):
@@ -49,11 +48,6 @@ func _on_load_pressed():
 	load_game()
 	isGamePaused = !isGamePaused
 
-func _on_boss_defeated():
-	isGamePaused = true
-	pauseMenu.hide()
-	gameOverWindow.show()
-
 func save_game():
 	var saveFile = FileAccess.open("user://savegame.save", FileAccess.WRITE)
 	var saveNodes = get_tree().get_nodes_in_group("Persist")
@@ -71,7 +65,9 @@ func save_game():
 	var playerNode = levelNode.find_child("Player").get_child(0)
 	
 	# firstly saving level and player nodes
-	saveFile.store_line(JSON.stringify(saveNodes[saveNodes.find(levelNode)].call("saveData")))
+	var level_data = levelNode.saveData()
+	level_data["gate_knight_defeated"] = Global.gate_knight_defeated
+	saveFile.store_line(JSON.stringify(level_data))
 	saveFile.store_line(JSON.stringify(saveNodes[saveNodes.find(playerNode)].call("saveData")))
 	for node in saveNodes:
 		if node.scene_file_path.is_empty():
@@ -135,6 +131,11 @@ func loadLevel(saveFile):
 	var json = JSON.new()
 	json.parse(jsonString)
 	var nodeData = json.get_data()
+	Global.gate_knight_defeated = nodeData.get("gate_knight_defeated", false)
+	nodeData.erase("gate_knight_defeated")
+	if Global.gate_knight_defeated:
+		Global.is_axePicked = true
+		Global.is_axeThrown = false
 	
 	var newObject
 	if nodeData["filename"] == "" && Global.savedLevels[0] != null:

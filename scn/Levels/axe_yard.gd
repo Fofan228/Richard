@@ -1,0 +1,60 @@
+extends Node2D
+
+const CASTLE_EXIT = Vector2(4820, -252)
+const YARD_SPAWN = Vector2(320, -61)
+const RETURN_GATE = Vector2(136, -60)
+
+@onready var castle = get_parent()
+@onready var court = $Courtyard
+@onready var camera = $Courtyard/Camera2D
+@onready var hint = $Courtyard/Hint
+@onready var indoor_light = castle.get_node("Decorations/DirectionalLight2D")
+
+func _ready():
+	indoor_light.enabled = true
+
+func _physics_process(_delta):
+	# Loading a save replaces the original player and can start inside the yard.
+	var player = castle.get("player")
+	if !is_instance_valid(player) || player.is_queued_for_deletion():
+		return
+	var local_pos: Vector2 = court.to_local(player.global_position)
+	var inside := local_pos.x >= 0 && local_pos.x < 1068
+	if inside && !camera.is_current():
+		_use_yard_camera()
+	var near_door: bool = (local_pos.distance_to(RETURN_GATE) if inside else
+		player.global_position.distance_to(CASTLE_EXIT)) < 100
+	$Entrance/Prompt.visible = !inside && near_door
+	$Courtyard/ReturnPrompt.visible = inside && near_door
+	if inside:
+		_update_hint(local_pos)
+	if near_door && player.is_on_floor() && Input.is_action_just_pressed("use"):
+		Events.recall_axe.emit()
+		player.velocity = Vector2.ZERO
+		player.global_position = CASTLE_EXIT if inside else court.to_global(YARD_SPAWN)
+		if inside:
+			indoor_light.enabled = true
+			camera.enabled = false
+			player.get_node("Camera2D").make_current()
+			player.get_node("Camera2D").reset_smoothing()
+		else:
+			_use_yard_camera()
+
+func _use_yard_camera():
+	indoor_light.enabled = false
+	camera.enabled = true
+	camera.make_current()
+
+func _update_hint(pos: Vector2):
+	if pos.x > 700 && pos.y < -250:
+		hint.text = "Уступ взят!  •  ПКМ или X — вернуть топор" if Global.is_axeThrown else "Уступ взят!  •  Выход слева"
+	elif Global.is_axeThrown:
+		var axe = castle.get_node_or_null("Items/ThrowableAxe")
+		if axe && axe.embedded && axe.global_position.y > -52:
+			hint.text = "Слишком низко! Верни топор и подойди ближе к дереву"
+		elif axe && axe.embedded:
+			hint.text = "Запрыгни на рукоять, затем на уступ  •  Удерживай пробел"
+		else:
+			hint.text = "ПКМ или X — вернуть топор"
+	else:
+		hint.text = "ПКМ или X — брось топор в дерево с зарубками справа"

@@ -67,7 +67,7 @@ const soundSword2 = preload("res://assets/sounds/SFX/Attacks/Sword Attacks Hits 
 func _ready():
 	add_to_group("Persist")
 	player = get_parent().get_parent().find_child("Player").get_child(-1)
-	if !is_alive:
+	if !is_alive || Global.gate_knight_defeated:
 		queue_free()
 		return
 
@@ -208,6 +208,7 @@ func recover():
 
 func death():
 	is_alive = false
+	Global.gate_knight_defeated = true
 	$Sounds.stream = soundDeath
 	$Sounds.play()
 	animPlayer.play("death")

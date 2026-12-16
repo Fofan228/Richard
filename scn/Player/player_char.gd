@@ -68,6 +68,7 @@ func _ready():
 # delta - moment of time
 func _physics_process(delta):
 	var direction = Input.get_axis("left", "right")
+	var recall = Global.gate_knight_defeated && Global.is_axeThrown && Input.is_action_just_pressed("throw")
 	match int(currentState):
 		STATE.IDLE:
 			idle()
@@ -97,6 +98,9 @@ func _physics_process(delta):
 		STATE.THROW:
 			throw()
 	
+	# Consume the press after the state update so recall cannot trigger another throw.
+	if recall:
+		Events.recall_axe.emit()
 	move_and_slide()
 
 func idle():
