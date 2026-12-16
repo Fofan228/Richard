@@ -67,6 +67,7 @@ func save_game():
 	# firstly saving level and player nodes
 	var level_data = levelNode.saveData()
 	level_data["gate_knight_defeated"] = Global.gate_knight_defeated
+	level_data["forest_cleared"] = Global.forest_cleared
 	saveFile.store_line(JSON.stringify(level_data))
 	saveFile.store_line(JSON.stringify(saveNodes[saveNodes.find(playerNode)].call("saveData")))
 	for node in saveNodes:
@@ -115,6 +116,8 @@ func load_game(): # not safe
 		var nodeData = json.get_data()
 		var newObject = load(nodeData["filename"]).instantiate()
 		get_node(nodeData["parent"]).add_child(newObject)
+		# Include restored actors when a door packs the level for the return trip.
+		newObject.owner = get_tree().current_scene
 		newObject.position = Vector2(nodeData["pos_x"], nodeData["pos_y"])
 		newObject.add_to_group("Persist")
 		for i in nodeData.keys():
@@ -133,6 +136,8 @@ func loadLevel(saveFile):
 	var nodeData = json.get_data()
 	Global.gate_knight_defeated = nodeData.get("gate_knight_defeated", false)
 	nodeData.erase("gate_knight_defeated")
+	Global.forest_cleared = nodeData.get("forest_cleared", {})
+	nodeData.erase("forest_cleared")
 	if Global.gate_knight_defeated:
 		Global.is_axePicked = true
 		Global.is_axeThrown = false
@@ -150,6 +155,8 @@ func loadLevel(saveFile):
 		newObject = load(nodeData["filename"]).instantiate()
 	
 	get_node(nodeData["parent"]).add_child(newObject)
+	# SceneTree needs the restored level as its current scene for the next transition.
+	get_tree().current_scene = newObject
 	newObject.position = Vector2(nodeData["pos_x"], nodeData["pos_y"])
 	newObject.add_to_group("Persist")
 	for i in nodeData.keys():

@@ -3,12 +3,14 @@ extends Node2D
 const CASTLE_EXIT = Vector2(4820, -252)
 const YARD_SPAWN = Vector2(320, -61)
 const RETURN_GATE = Vector2(136, -60)
+const FOREST_GATE = Vector2(954, -276)
 
 @onready var castle = get_parent()
 @onready var court = $Courtyard
 @onready var camera = $Courtyard/Camera2D
 @onready var hint = $Courtyard/Hint
 @onready var indoor_light = castle.get_node("Decorations/DirectionalLight2D")
+var leaving := false
 
 func _ready():
 	indoor_light.enabled = true
@@ -16,7 +18,7 @@ func _ready():
 func _physics_process(_delta):
 	# Loading a save replaces the original player and can start inside the yard.
 	var player = castle.get("player")
-	if !is_instance_valid(player) || player.is_queued_for_deletion():
+	if leaving || !is_instance_valid(player) || player.is_queued_for_deletion():
 		return
 	var local_pos: Vector2 = court.to_local(player.global_position)
 	var inside := local_pos.x >= 0 && local_pos.x < 1068
@@ -28,6 +30,15 @@ func _physics_process(_delta):
 	$Courtyard/ReturnPrompt.visible = inside && near_door
 	if inside:
 		_update_hint(local_pos)
+		if local_pos.distance_to(FOREST_GATE) < 82 && player.is_on_floor() && Input.is_action_just_pressed("use"):
+			leaving = true
+			Events.recall_axe.emit()
+			var snapshot := PackedScene.new()
+			snapshot.pack(castle)
+			Global.savedLevels[2] = snapshot
+			player.set_physics_process(false)
+			SceneTransition.change_scene_to_file("res://scn/Levels/black_pine.tscn")
+			return
 	if near_door && player.is_on_floor() && Input.is_action_just_pressed("use"):
 		Events.recall_axe.emit()
 		player.velocity = Vector2.ZERO
@@ -46,8 +57,10 @@ func _use_yard_camera():
 	camera.make_current()
 
 func _update_hint(pos: Vector2):
-	if pos.x > 700 && pos.y < -250:
-		hint.text = "Уступ взят!  •  ПКМ или X — вернуть топор" if Global.is_axeThrown else "Уступ взят!  •  Выход слева"
+	if pos.distance_to(FOREST_GATE) < 82:
+		hint.text = "E  •  В Чёрный бор"
+	elif pos.x > 700 && pos.y < -250:
+		hint.text = "Чёрный бор  →     •     Крепость  ←"
 	elif Global.is_axeThrown:
 		var axe = castle.get_node_or_null("Items/ThrowableAxe")
 		if axe && axe.embedded && axe.global_position.y > -52:
