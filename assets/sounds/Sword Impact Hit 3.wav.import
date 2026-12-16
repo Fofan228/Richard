@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://fifx52kgwchg"
+path="res://.godot/imported/Sword Impact Hit 3.wav-cf267f4285db85b6b5429607b3261eed.sample"
+
+[deps]
+
+source_file="res://assets/sounds/Sword Impact Hit 3.wav"
+dest_files=["res://.godot/imported/Sword Impact Hit 3.wav-cf267f4285db85b6b5429607b3261eed.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=1
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=0
