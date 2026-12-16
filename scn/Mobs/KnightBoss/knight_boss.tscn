@@ -397,7 +397,7 @@ tracks/5/keys = {
 }
 
 [sub_resource type="Animation" id="Animation_xk6qm"]
-length = 0.5
+length = 0.9
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -405,7 +405,7 @@ tracks/0/path = NodePath("AnimatedSprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.0833333, 0.166667, 0.25, 0.333333, 0.416667),
+"times": PackedFloat32Array(0, 0.12, 0.55, 0.65, 0.733333, 0.816667),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 1,
 "values": [0, 1, 2, 3, 4, 5]
@@ -422,21 +422,9 @@ tracks/1/keys = {
 "update": 1,
 "values": ["attack1"]
 }
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("AttackDirection/DamageBox/HitBox/CollisionPolygon2D:disabled")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.17119, 0.201436),
-"transitions": PackedFloat32Array(1, 1, 1),
-"update": 1,
-"values": [true, false, true]
-}
 
 [sub_resource type="Animation" id="Animation_2v5vh"]
-length = 0.6
+length = 1.0
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -444,7 +432,7 @@ tracks/0/path = NodePath("AnimatedSprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.2, 0.3, 0.4, 0.5),
+"times": PackedFloat32Array(0, 0.12, 0.6, 0.7, 0.8, 0.9),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
 "update": 1,
 "values": [0, 1, 2, 3, 4, 5]
@@ -463,7 +451,7 @@ tracks/1/keys = {
 }
 
 [sub_resource type="Animation" id="Animation_2f8bx"]
-length = 0.533333
+length = 1.2
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -471,7 +459,7 @@ tracks/0/path = NodePath("AnimatedSprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.0666667, 0.133333, 0.2, 0.266667, 0.333333, 0.4, 0.466667),
+"times": PackedFloat32Array(0, 0.15, 0.75, 0.875, 0.95, 1.025, 1.1, 1.175),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
 "update": 1,
 "values": [0, 1, 2, 3, 4, 5, 6, 7]
@@ -990,7 +978,6 @@ position = Vector2(0, -1)
 scale = Vector2(3.25103, 3.48375)
 sprite_frames = SubResource("SpriteFrames_3y0sb")
 animation = &"idle"
-autoplay = "idle"
 frame = 1
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
@@ -999,6 +986,7 @@ position = Vector2(0.5, 23)
 shape = SubResource("RectangleShape2D_bttw3")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+callback_mode_process = 0
 libraries = {
 "": SubResource("AnimationLibrary_1p5xj")
 }
@@ -1080,9 +1068,7 @@ collision_layer = 0
 collision_mask = 8
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="AttackDirection/DamageBox/HitBox"]
-position = Vector2(2, -25.0193)
-scale = Vector2(0.291091, 0.225151)
-polygon = PackedVector2Array(116.802, 93.3565, 412.242, -119.834, 508.432, 4.52718, 504.997, 191.069, 419.113, 297.664, 312.617, 355.403, 99.6252, 359.844)
+polygon = PackedVector2Array(30, -32, 150, -32, 150, -16, 30, -16)
 disabled = true
 
 [node name="GrounDetector" type="Area2D" parent="AttackDirection"]
@@ -1113,6 +1099,5 @@ bus = &"Sfx"
 
 [connection signal="body_entered" from="Detector" to="." method="_on_detector_body_entered"]
 [connection signal="body_exited" from="Detector" to="." method="_on_detector_body_exited"]
-[connection signal="body_entered" from="AttackDirection/AttackRange" to="." method="_on_attack_range_body_entered"]
 [connection signal="body_entered" from="AttackDirection/DamageBox/HurtBox" to="." method="_on_hurt_box_body_entered"]
 [connection signal="area_entered" from="AttackDirection/DamageBox/HitBox" to="." method="_on_hit_box_area_entered"]
