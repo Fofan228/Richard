@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://bai315q0ga2ra"
+path="res://.godot/imported/Stone Jump.wav-a177c0fa4e7aab0b5cc07fe4c6ade38b.sample"
+
+[deps]
+
+source_file="res://assets/sounds/Stone Jump.wav"
+dest_files=["res://.godot/imported/Stone Jump.wav-a177c0fa4e7aab0b5cc07fe4c6ade38b.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=1
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=0
