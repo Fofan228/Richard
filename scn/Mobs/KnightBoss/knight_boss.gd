@@ -209,6 +209,7 @@ func recover():
 func death():
 	is_alive = false
 	Global.gate_knight_defeated = true
+	Global.combat_progress.award_xp("castle/gate_knight", Global.combat_progress.GATE_KNIGHT_XP)
 	$Sounds.stream = soundDeath
 	$Sounds.play()
 	animPlayer.play("death")

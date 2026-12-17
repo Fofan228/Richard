@@ -138,6 +138,7 @@ func _on_player_attack(damage, area):
 	_sound(IMPACT, 1.35 if kind == Kind.SPIDER else 0.9)
 	if hp <= 0:
 		Global.forest_cleared[str(name)] = true
+		Global.combat_progress.award_xp("black_pine/" + str(name), Global.combat_progress.FOREST_ENEMY_XP)
 		$Hurt.set_deferred("monitorable", false)
 		_change(Phase.DEAD, 0.43)
 	else:

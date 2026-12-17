@@ -3,6 +3,7 @@ extends CanvasLayer
 const NAMES := {"strength": "Сила", "agility": "Ловкость", "vitality": "Живучесть"}
 const FONT = preload("res://fonts/belwebdbtrusbyme_bold.otf")
 var panel := PanelContainer.new()
+var xp_label := Label.new()
 var points_label := Label.new()
 var skill_label := Label.new()
 var learn_button := Button.new()
@@ -28,7 +29,9 @@ func _ready():
 	var title := Label.new()
 	title.text = "Ричард · боевые навыки"
 	box.add_child(title)
+	box.add_child(xp_label)
 	box.add_child(points_label)
+	Global.combat_progress.changed.connect(refresh)
 	for key in NAMES:
 		var button := Button.new()
 		button.focus_mode = Control.FOCUS_NONE
@@ -59,7 +62,7 @@ func _spend(key: String):
 	refresh()
 
 func _learn():
-	if Global.combat_progress.learn(_has_scroll(), Global.gate_knight_defeated):
+	if Global.combat_progress.learn(_has_scroll()):
 		Global.sendNotification.emit("Изучен «Круговой удар»  •  Q")
 	refresh()
 
@@ -68,6 +71,8 @@ func _has_scroll() -> bool:
 
 func refresh():
 	var progress = Global.combat_progress
+	var start: int = progress.threshold(progress.level)
+	xp_label.text = "Уровень %d · Опыт %d/%d · Навыки: %d" % [progress.level, progress.xp - start, progress.threshold(progress.level + 1) - start, progress.skill_points()]
 	points_label.text = "Очки характеристик: %d" % progress.points_left
 	for key in NAMES:
 		buttons[key].text = "%s: %d   +" % [NAMES[key], progress.attributes[key]]
@@ -77,5 +82,5 @@ func refresh():
 	elif !_has_scroll():
 		skill_label.text = "Круговой удар: найди свиток"
 	else:
-		skill_label.text = "Круговой удар: Сила ≥ 2, Ловкость ≥ 2\nСвободных очков навыка: %d" % int(Global.gate_knight_defeated)
-	learn_button.disabled = !progress.can_learn(_has_scroll(), Global.gate_knight_defeated)
+		skill_label.text = "Круговой удар: Сила ≥ 2, Ловкость ≥ 2\nСвободных очков навыка: %d" % progress.skill_points()
+	learn_button.disabled = !progress.can_learn(_has_scroll())

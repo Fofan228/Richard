@@ -92,6 +92,7 @@ func _on_player_attack(damage: int, area: Area2D):
 	if hp == 0:
 		_enter(Phase.DEFEATED, 0.58)
 		Global.forest_cleared[CLEAR_KEY] = true
+		Global.combat_progress.award_xp("sawmill/queen", Global.combat_progress.SPIDER_QUEEN_XP)
 		Global.sendNotification.emit("Матка пауков повержена")
 	else:
 		art.flash()
