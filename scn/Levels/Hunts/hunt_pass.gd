@@ -8,9 +8,12 @@ const WIDTH := 2250.0
 const GRIFFIN := "GriffinDefeated"
 const WYVERN := "WyvernDefeated"
 const YARD_GRIFFIN := Vector2(12330, -61)
-const LANDING_POINTS := [1180.0, 1490.0, 1810.0]
-const TRAIL := [Vector2(0, 0), Vector2(495, -74), Vector2(850, 0), Vector2(WIDTH, 0)]
+const PASS_TRAIL := [Vector2(0, 0), Vector2(495, -74), Vector2(850, 0), Vector2(WIDTH, 0)]
+const TOWER_TRAIL := [Vector2(0, 0), Vector2(305, -54), Vector2(470, -108), Vector2(650, -54), Vector2(850, 0), Vector2(WIDTH, 0)]
 @export var tower := false
+var trail: Array:
+	get:
+		return TOWER_TRAIL if tower else PASS_TRAIL
 
 var player: CharacterBody2D
 var leaving := false
@@ -32,9 +35,9 @@ func _ready():
 	Events.healthChanged.connect(_health_changed)
 	health_bar.max_value = Global.playerMaxHealth
 	_health_changed(Global.playerCurrentHealth)
-	for i in TRAIL.size() - 1:
-		var step: Vector2 = TRAIL[i]
-		_solid(Rect2(step, Vector2(TRAIL[i + 1].x - step.x, 330)))
+	for i in trail.size() - 1:
+		var step: Vector2 = trail[i]
+		_solid(Rect2(step, Vector2(trail[i + 1].x - step.x, 330)))
 	_solid(Rect2(-42, -700, 42, 950))
 	_solid(Rect2(WIDTH, -700, 42, 950))
 	exit_prompt = _label(Vector2(50, -179), "E  •  Во двор", 22)
@@ -44,7 +47,7 @@ func _ready():
 	var potion_key := _clear_key() + "TrailTonic"
 	if !Global.forest_cleared.has(potion_key):
 		var tonic = TONIC.instantiate()
-		tonic.position = Vector2(725, -108)
+		tonic.position = Vector2(725, -88) if tower else Vector2(725, -108)
 		$Supplies.add_child(tonic)
 		tonic.picked_up.connect(func(): Global.forest_cleared[potion_key] = true)
 	if !Global.forest_cleared.has(_clear_key()):

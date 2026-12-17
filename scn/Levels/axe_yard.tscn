@@ -120,3 +120,8 @@ default_color = Color(0.55, 0.59, 0.6, 1)
 position = Vector2(267, -141)
 text = "Перевал"
 label_settings = SubResource("Text")
+
+[node name="TowerSign" type="Label" parent="Courtyard"]
+position = Vector2(627, -141)
+text = "Башня"
+label_settings = SubResource("Text")

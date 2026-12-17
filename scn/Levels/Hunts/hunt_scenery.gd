@@ -14,9 +14,9 @@ func _draw():
 			draw_rect(Rect2(x, -370, 102, 370), Color("#4b3b40"))
 			draw_rect(Rect2(x - 9, -385, 120, 17), Color("#816065"))
 			draw_rect(Rect2(x + 31, -264, 21, 98), Color("#291f2b"))
-	for i in stage.TRAIL.size() - 1:
-		var step: Vector2 = stage.TRAIL[i]
-		var width: float = stage.TRAIL[i + 1].x - step.x
+	for i in stage.trail.size() - 1:
+		var step: Vector2 = stage.trail[i]
+		var width: float = stage.trail[i + 1].x - step.x
 		draw_rect(Rect2(step, Vector2(width, 330)), Color("#403937") if tower else Color("#3d535e"))
 		draw_rect(Rect2(step, Vector2(width, 9)), Color("#a18175") if tower else Color("#c1cdd1"))
 		for k in range(0, int(width), 82):

@@ -15,12 +15,13 @@ func _ready():
 	Events.connect("loadPressed", Callable(self, "_on_load_pressed"))
 
 func _process(_delta):
-	if get_parent().has_node("Menu"):
+	if get_parent().has_node("Menu") || (get_tree().current_scene && get_tree().current_scene.is_in_group("NoHUD")):
 		healthBar.visible = false
 	else:
 		healthBar.visible = true
 	
-	if (Input.is_action_just_pressed("ui_cancel") && !get_parent().has_node("Menu") 
+	if (Input.is_action_just_pressed("ui_cancel") && !get_parent().has_node("Menu")
+	&& !(get_tree().current_scene && get_tree().current_scene.is_in_group("NoHUD"))
 	&& optionsNode != null && optionsNode.visible != true
 	&& gameOverWindow != null && gameOverWindow.visible != true):
 		isGamePaused = !isGamePaused
