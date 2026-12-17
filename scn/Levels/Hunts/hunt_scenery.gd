@@ -66,6 +66,10 @@ func _watchtower():
 		ART.tile(self, ART.CASTLE, ART.COPING, Rect2(x - 8, top - 8, 118, 26), 2.0, Color(1.50, 1.28, 1.18))
 	for x in [1007, 1393, 1742, 2034]:
 		var arch := Rect2(x, -448, 122, 240)
+		# Join the ornamental frame to the lower pier instead of floating above the arena.
+		var footing := Rect2(x + 9, -212, 104, 212)
+		draw_rect(footing, Color("#403741"))
+		ART.tile(self, ART.CASTLE, ART.MASONRY, footing, 2.0, Color(1.05, 0.91, 0.97))
 		draw_rect(Rect2(x + 9, -391, 103, 166), Color("#b08177", 0.38))
 		draw_texture_rect_region(ART.CASTLE, arch, ART.ARCH, Color(1.34, 1.07, 1.03))
 	for p in [Vector2(96, -242), Vector2(1124, -250), Vector2(1986, -250)]:

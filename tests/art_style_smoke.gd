@@ -32,6 +32,11 @@ func _run():
 	for region in [ART.MASONRY, ART.COPING, ART.ARCH, ART.TIMBER]:
 		if not _require(_in_atlas(ART.CASTLE, region), "castle region leaves the original atlas"):
 			return
+	var brick := ART.CASTLE.get_image().get_region(Rect2i(ART.MASONRY))
+	for y in brick.get_height():
+		for x in brick.get_width():
+			if not _require(brick.get_pixel(x, y).a > 0.99, "masonry includes a transparent seam"):
+				return
 	for region in [ART.FIELDSTONE, ART.CRATE, ART.LOG_PILE, ART.POST, ART.BANNER, ART.WHEEL, ART.SHRUB, ART.LANTERN, ART.FLOOR_BRACE]:
 		if not _require(_in_atlas(ART.PROPS, region), "prop region leaves the original atlas"):
 			return

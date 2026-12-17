@@ -27,3 +27,11 @@ editor, use F6 on the axe_yard, black_pine, sawmill, griffin_pass, and
 watchtower scenes under tests, then check the ending through the campaign.
 Check scenery in motion, legibility of enemies in the darker areas, and
 cover during the wyvern's fire sweep.
+
+## Graphical review
+
+Ran the branch in a real Godot 4.2.2 rendering window in Linux (OpenGL
+software rendering). Captured camera motion and boss poses as well as the
+tower fire sweep, including the safe pocket behind the stones. Fixed atlas
+seams in the masonry, the cropped wheel and the moving wing joints, then
+rechecked the affected scenes. Windows performance and sound were not tested.

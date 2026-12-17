@@ -156,16 +156,33 @@ func _draw():
 	modulate = Color(1.60, 1.27, 1.10, alpha) if beast.flash > 0 else Color(1, 1, 1, alpha)
 	# Pieces are snapped in source pixels before the common integer scaling.
 	var wing_y := -36 + p + crouch
+	var pivot_y := -22 + crouch + tilt
+	var quill_x := 11.0 if beast.wyvern else 7.0
+	var quill_y := 16.0 if beast.wyvern else 14.0
+	# Both wing roots are tied to the torso in every pose, while the
+	# separate atlases can still move across the pixel grid.
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(3, 3))
+	_wing_joint(Vector2(-6, pivot_y), Vector2(-2 - quill_x, wing_y + quill_y + 2), true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(-3, 3))
-	draw_texture(wing, Vector2(10, wing_y + 2))
+	draw_texture(wing, Vector2(2, wing_y + 2))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(3, 3))
 	draw_texture(tail, Vector2(-28 if beast.wyvern else -26, -17 + crouch + tilt))
 	_feet(crouch)
 	draw_texture(torso, Vector2(-19, -31 + crouch + tilt))
-	draw_texture(wing, Vector2(7, wing_y))
+	_wing_joint(Vector2(3, pivot_y), Vector2(1 + quill_x, wing_y + quill_y), false)
+	draw_texture(wing, Vector2(1, wing_y))
+	# The near wing folds over the body, but the beak/horns must stay readable.
+	var head := Rect2(21, 0, torso.get_width() - 21, 9)
+	draw_texture_rect_region(torso, Rect2(Vector2(2, -31 + crouch + tilt), head.size), head)
 	if beast.is_breath && phase in [beast.Phase.WARN, beast.Phase.STRIKE]:
 		var color: Color = colors.e if phase == beast.Phase.STRIKE else colors.g
 		draw_rect(Rect2(15, -25 + crouch + tilt, 3, 2), color)
+
+func _wing_joint(shoulder: Vector2, tip: Vector2, distant: bool):
+	draw_line(shoulder, tip, colors.k, 6)
+	draw_line(shoulder, tip, colors.d if distant else colors.m, 4)
+	if !distant:
+		draw_line(shoulder + Vector2.UP, tip + Vector2.UP, colors.h, 1)
 
 func _feet(crouch: int):
 	# Floor anchor follows the original boss position and not the visual crouch.
