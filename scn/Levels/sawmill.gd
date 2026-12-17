@@ -7,7 +7,7 @@ const EXIT = Vector2(124, -61)
 const YARD_GATE = Vector2(948, -276)
 const YARD_SPAWN = Vector2(12496, -61)
 const SCROLL = Vector2(821, -251)
-const WIDTH = 1420
+const WIDTH = 1940
 
 var player: CharacterBody2D
 var leaving := false
