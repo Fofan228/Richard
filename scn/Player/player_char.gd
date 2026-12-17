@@ -18,6 +18,12 @@ enum STATE {
 const SPEED = 400.0
 const JUMP_VELOCITY_STEP = -25
 const gravity = 980
+const SKILL_PANEL = preload("res://scn/UI/combat_progress_panel.gd")
+const CIRCULAR_EFFECT = preload("res://scn/Player/circular_strike_effect.gd")
+const CIRCULAR_RADIUS = 128.0
+const CIRCULAR_DAMAGE = 65
+const CIRCULAR_COOLDOWN = 2.2
+var circular_cooldown := 0.0
 
 var jumpPower = 0
 var jumpTimer = 0.0
@@ -57,6 +63,7 @@ const soundMaxHealth = preload("res://assets/sounds/MaxHealthPotion.wav")
 
 func _ready():
 	add_to_group("Persist")
+	add_child(SKILL_PANEL.new())
 	position = Global.playerCurrentPosition
 	maxHealth = Global.playerMaxHealth
 	currentHealth = Global.playerCurrentHealth
@@ -67,6 +74,11 @@ func _ready():
 
 # delta - moment of time
 func _physics_process(delta):
+	circular_cooldown = maxf(0.0, circular_cooldown - delta)
+	if Input.is_action_just_pressed("circular_strike") && Global.combat_progress.circular_strike_learned && 		is_on_floor() && (currentState == STATE.IDLE || currentState == STATE.MOVE) && !is_cooldown && circular_cooldown == 0.0:
+		_circular_strike()
+		move_and_slide()
+		return
 	var direction = Input.get_axis("left", "right")
 	var recall = Global.gate_knight_defeated && Global.is_axeThrown && Input.is_action_just_pressed("throw")
 	match int(currentState):
@@ -102,6 +114,31 @@ func _physics_process(delta):
 	if recall:
 		Events.recall_axe.emit()
 	move_and_slide()
+
+func _circular_strike():
+	circular_cooldown = CIRCULAR_COOLDOWN
+	velocity.x = 0.0
+	setOnCooldown()
+	var shape := CircleShape2D.new()
+	shape.radius = CIRCULAR_RADIUS
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.transform = Transform2D(0.0, global_position)
+	query.collision_mask = 16
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var seen := {}
+	for hit in get_world_2d().direct_space_state.intersect_shape(query, 64):
+		var area := hit["collider"] as Area2D
+		if is_instance_valid(area) && !seen.has(area):
+			var wall := PhysicsRayQueryParameters2D.create(global_position, area.global_position, 1)
+			if !get_world_2d().direct_space_state.intersect_ray(wall).is_empty():
+				continue
+			seen[area] = true
+			Events.playerAttack.emit(CIRCULAR_DAMAGE, area)
+	var effect := CIRCULAR_EFFECT.new()
+	effect.z_index = 7
+	add_child(effect)
 
 func idle():
 	if !is_on_floor() && !groundRayCast.is_colliding():

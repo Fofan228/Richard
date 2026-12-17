@@ -49,6 +49,7 @@ func _draw():
 		_prop(Rect2(560, 704, 64, 80), Rect2(704 + 108 * i, -205, 108, 205))
 	_prop(Rect2(0, 928, 256, 96), Rect2(700, -216, 332, 125))
 	_prop(Rect2(392, 128, 16, 170), Rect2(700, -201, 48, 201))
+	_prop(Rect2(747, 0, 53, 96), Rect2(918, -341, 69, 125))
 	for i in 3:
 		var cut := Vector2(700, -105 + i * 16)
 		draw_line(cut, cut + Vector2(30, -10), Color("3c2119"), 8)
