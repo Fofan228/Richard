@@ -13,6 +13,8 @@ var gate_knight_defeated := false
 var forest_cleared: Dictionary = {}
 # One-shot spawn hint for the return from the sawmill. Saves restore the player's position separately.
 var black_pine_from_sawmill := false
+var sawmill_from_yard := false
+const SAWMILL_SHORTCUT = "SawmillYardShortcut"
 var throwDirection = 0
 var is_dungeonGateOpen = false
 var playerMaxHealth = 80

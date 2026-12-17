@@ -105,3 +105,13 @@ offset_right = 1032.0
 offset_bottom = -448.0
 label_settings = SubResource("Text")
 horizontal_alignment = 1
+
+[node name="SawmillGrate" type="Sprite2D" parent="Courtyard"]
+position = Vector2(496, -84)
+z_index = -2
+texture = ExtResource("3_gate")
+
+[node name="LockedBars" type="Line2D" parent="Courtyard/SawmillGrate"]
+points = PackedVector2Array(-26, 34, -26, -38, -12, -38, -12, 34, 2, 34, 2, -38, 16, -38, 16, 34, 30, 34, 30, -38)
+width = 4.0
+default_color = Color(0.55, 0.59, 0.6, 1)

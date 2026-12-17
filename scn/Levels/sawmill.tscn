@@ -86,3 +86,9 @@ offset_right = 656.0
 text = "Зарубки на балке  →"
 label_settings = SubResource("Hint")
 horizontal_alignment = 2
+
+[node name="YardHint" type="Label" parent="."]
+visible = false
+offset_left = 892.0
+offset_top = -348.0
+label_settings = SubResource("Hint")

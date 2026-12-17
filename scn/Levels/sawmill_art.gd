@@ -29,3 +29,13 @@ func _draw():
 	draw_polyline(PackedVector2Array([Vector2(697, -373), Vector2(823, -359), Vector2(990, -376)]), Color("#848981"), 2)
 	for x in [728, 915]:
 		draw_line(Vector2(x, -366), Vector2(x + 23, -308), Color("#848981"), 1)
+
+	_draw_grate(Vector2(948, -216))
+
+func _draw_grate(origin: Vector2):
+	var opening := Rect2(origin + Vector2(-35, -120), Vector2(70, 120))
+	draw_rect(opening, Color("#181c1d"))
+	draw_rect(opening.grow(3), Color("#ac8e68"), false, 4)
+	if !Global.forest_cleared.has(Global.SAWMILL_SHORTCUT):
+		for x in range(-24, 25, 12):
+			draw_line(origin + Vector2(x, -118), origin + Vector2(x, 0), Color("#727571"), 4)

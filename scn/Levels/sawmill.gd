@@ -4,6 +4,8 @@ const AXE = preload("res://scn/Items/throwable_axe.tscn")
 const SCROLL_KEY = "SawmillCircularStrikeScroll"
 const ENTRY = Vector2(200, -61)
 const EXIT = Vector2(124, -61)
+const YARD_GATE = Vector2(948, -276)
+const YARD_SPAWN = Vector2(12496, -61)
 const SCROLL = Vector2(821, -251)
 const WIDTH = 1420
 
@@ -12,7 +14,8 @@ var leaving := false
 @onready var health_bar = get_node("/root/SceneTransition/PlayerUI/HealthBar")
 
 func _enter_tree():
-	Global.playerCurrentPosition = ENTRY
+	Global.playerCurrentPosition = YARD_GATE if Global.sawmill_from_yard else ENTRY
+	Global.sawmill_from_yard = false
 	Global.playerDirection = 1
 	Global.playerTransitionHP = Global.playerCurrentHealth
 	Global.is_axePicked = true
@@ -41,6 +44,9 @@ func _bind_player():
 func _physics_process(_delta):
 	if leaving || !is_instance_valid(player) || player.is_queued_for_deletion():
 		return
+	var near_yard := player.position.distance_to(YARD_GATE) < 54
+	$YardHint.visible = near_yard
+	$YardHint.text = "E  •  Во двор" if Global.forest_cleared.has(Global.SAWMILL_SHORTCUT) else "E  •  Открыть решётку"
 	var near_exit := player.position.distance_to(EXIT) < 98
 	var near_scroll: bool = $Scroll.visible && player.position.distance_to(SCROLL) < 75
 	$ReturnHint.visible = near_exit
@@ -52,6 +58,15 @@ func _physics_process(_delta):
 		$Scroll.hide()
 		$ScrollHint.hide()
 		Global.sendNotification.emit("Найден свиток «Круговой удар»")
+	elif near_yard:
+		Global.forest_cleared[Global.SAWMILL_SHORTCUT] = true
+		leaving = true
+		Events.recall_axe.emit()
+		player.set_physics_process(false)
+		Global.playerCurrentPosition = YARD_SPAWN
+		Global.playerDirection = -1
+		Global.playerTransitionHP = Global.playerCurrentHealth
+		SceneTransition.change_scene_to_packed(Global.savedLevels[2])
 	elif near_exit:
 		leaving = true
 		Events.recall_axe.emit()
