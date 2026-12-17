@@ -111,6 +111,12 @@ func load_game(save_path: String = "user://savegame.save"): # not safe
 	loadLevel(saveFile)
 	# get new nodes from loaded level
 	saveNodes = get_tree().get_nodes_in_group("Persist")
+	# Older saves did not serialize authored encounter IDs. Match surviving
+	# actors of the same kind to the nearest unused placed encounter.
+	var legacy_encounters := {}
+	for candidate in saveNodes:
+		if "xp_id" in candidate && !candidate.xp_id.is_empty():
+			legacy_encounters[candidate.xp_id] = [candidate.scene_file_path, candidate.position]
 	for i in saveNodes:
 		if i == saveNodes[0]:
 			continue
@@ -125,6 +131,20 @@ func load_game(save_path: String = "user://savegame.save"): # not safe
 			continue
 		
 		var nodeData = json.get_data()
+		if !nodeData.has("xp_id"):
+			var nearest := ""
+			var nearest_distance := INF
+			var saved_position := Vector2(nodeData["pos_x"], nodeData["pos_y"])
+			for id in legacy_encounters:
+				var entry: Array = legacy_encounters[id]
+				if entry[0] == nodeData["filename"]:
+					var distance := saved_position.distance_squared_to(entry[1])
+					if distance < nearest_distance:
+						nearest = id
+						nearest_distance = distance
+			if !nearest.is_empty():
+				nodeData["xp_id"] = nearest
+		legacy_encounters.erase(nodeData.get("xp_id", ""))
 		var newObject = load(nodeData["filename"]).instantiate()
 		get_node(nodeData["parent"]).add_child(newObject)
 		# Include restored actors when a door packs the level for the return trip.
@@ -149,13 +169,13 @@ func loadLevel(saveFile):
 	nodeData.erase("gate_knight_defeated")
 	Global.forest_cleared = nodeData.get("forest_cleared", {})
 	nodeData.erase("forest_cleared")
-	Global.combat_progress.restore(nodeData.get("combat_progress", {}))
+	Global.combat_progress.restore(nodeData.get("combat_progress", {}), Global.gate_knight_defeated, Global.forest_cleared)
 	nodeData.erase("combat_progress")
 	Global.is_axePicked = Global.gate_knight_defeated || nodeData.get("has_axe", Global.is_axePicked)
 	Global.is_axeThrown = false
 	Global.is_dungeonGateOpen = nodeData.get("dungeon_gate_open", nodeData.get("is_gateOpen", Global.is_dungeonGateOpen))
 	Global.road_bridge_open = nodeData.get("road_bridge_open", nodeData.get("is_leverActivated", false))
-	Global.playerMaxHealth = maxi(1, int(nodeData.get("max_health", Global.playerMaxHealth)))
+	Global.playerMaxHealth = maxi(1, int(nodeData.get("max_health", 80 + Global.combat_progress.bonus_health())))
 	Global.playerCurrentHealth = clampi(int(nodeData.get("health", Global.playerCurrentHealth)), 1, Global.playerMaxHealth)
 	for key in ["has_axe", "dungeon_gate_open", "road_bridge_open", "max_health", "health"]:
 		nodeData.erase(key)

@@ -59,6 +59,7 @@ func _physics_process(_delta):
 		return
 	if near_scroll:
 		Global.forest_cleared[SCROLL_KEY] = true
+		Global.combat_progress.award_xp("sawmill/scroll", Global.combat_progress.SCROLL_XP)
 		$Scroll.hide()
 		$ScrollHint.hide()
 		Global.sendNotification.emit("Найден свиток «Круговой удар»  •  Навыки: K")

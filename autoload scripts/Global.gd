@@ -24,3 +24,18 @@ var playerCurrentHealth = 80
 var playerTransitionHP = 80
 var playerDirection = 1
 var playerCurrentPosition = Vector2(2100, 596)
+
+
+func _ready():
+	combat_progress.leveled_up.connect(func(level: int): sendNotification.emit("Уровень %d  •  Прокачка: K" % level))
+
+# Authored paths are stable per encounter; save the key before actors are reparented.
+func legacy_mob_encounter_id(actor: Node) -> String:
+	var level_node := actor.get_parent().get_parent()
+	var region: String = {
+		"FirstLevel": "road", "DungeonLevel": "dungeon", "CastleLevel": "castle",
+	}.get(String(level_node.name), "")
+	var actor_name := String(actor.name)
+	if region.is_empty() || !(actor_name.begins_with("EnemyKnight") || actor_name.begins_with("EnemyWarrior")):
+		return ""
+	return region + "/" + actor_name

@@ -26,12 +26,42 @@ func _tap(action: String):
 
 func _run():
 	var tree := get_tree()
+	var isolated = Global.combat_progress.get_script().new()
+	if !_check(isolated.award_xp("road/EnemyKnight", 25) &&
+		isolated.award_xp("road/EnemyKnight2", 25) &&
+		!isolated.award_xp("road/EnemyKnight", 25) && isolated.xp == 50,
+		"distinct encounters or repeat XP rules failed"):
+		return
+	for i in 3:
+		isolated.spend_attribute("vitality")
+	isolated.award_xp("castle/gate_knight", 120)
+	isolated.award_xp("sawmill/queen", 160)
+	if !_check(isolated.level == 3 && isolated.points_left == 2 && isolated.skill_points() == 1,
+		"level 2/3 rewards did not recover an all-vitality start"):
+		return
+	isolated.spend_attribute("strength")
+	isolated.spend_attribute("agility")
+	if !_check(isolated.learn(true) && isolated.skill_points() == 0, "skill point not consumed"):
+		return
+	isolated.restore({"attributes": {"strength": 2, "agility": 2},
+		"circular_strike_learned": true}, true, {"ClearingWolf": true, "CampWolf": true})
+	if !_check(isolated.xp == 160 && isolated.level == 2 && isolated.circular_strike_learned &&
+		!isolated.award_xp("black_pine/ClearingWolf", 20) && isolated.skill_points() == 0,
+		"legacy victories or learned skill did not migrate"):
+		return
 	Global.gate_knight_defeated = true
 	tree.change_scene_to_file("res://scn/Levels/black_pine.tscn")
 	await _frames(3)
 	await _frames(8)
 	var forest := tree.current_scene
 	var player = forest.player
+	var live_progress = Global.combat_progress
+	for wolf_name in ["ClearingWolf", "BridgeWolf"]:
+		var wolf := forest.get_node("Mobs/" + wolf_name)
+		Events.playerAttack.emit(1000, wolf.get_node("Hurt"))
+		Events.playerAttack.emit(1000, wolf.get_node("Hurt"))
+	if !_check(live_progress.xp == 40, "two distinct wolves did not award XP exactly once"):
+		return
 	player.position = Vector2(5510, -61)
 	await _frames(25)
 	if !_check(player.is_on_floor(), "forest gate is not on reachable floor"):
@@ -173,11 +203,11 @@ func _run():
 		return
 
 	var progress = Global.combat_progress
-	if !_check(!progress.learn(true, true), "unqualified character learned the skill"):
+	if !_check(!progress.learn(true), "unqualified character learned the skill"):
 		return
 	progress.spend_attribute("strength")
 	progress.spend_attribute("agility")
-	if !_check(!progress.learn(false, true) && !progress.learn(true, false) && progress.learn(true, true) && !progress.learn(true, true),
+	if !_check(!progress.learn(false) && progress.learn(true) && !progress.learn(true),
 		"skill gate or one-time learning failed"):
 		return
 	var targets := {}
@@ -194,7 +224,7 @@ func _run():
 		mill.add_child(hurt)
 		targets[hurt] = 0
 	Events.playerAttack.connect(func(damage, hit):
-		if targets.has(hit) && damage == 65:
+		if targets.has(hit) && damage == 65 + progress.bonus_damage():
 			targets[hit] += 1
 	)
 	player.position = Vector2(1500, -60)
@@ -208,12 +238,23 @@ func _run():
 	await _frames(3)
 	if !_check(targets.values() == [1, 1, 0], "cooldown allowed a repeated circular strike"):
 		return
+	var xp_before_save: int = progress.xp
+	if !_check(xp_before_save == 240 && progress.level == 2 && progress.skill_points() == 0,
+		"real scroll and queen did not award progression"):
+		return
+	var before_vitality: int = player.maxHealth
+	progress.spend_attribute("vitality")
+	if !_check(player.maxHealth == before_vitality + 5 && progress.attack_cooldown() < 0.65,
+		"attributes did not take effect"):
+		return
 	Manager.save_game(SMOKE_SAVE)
 	progress.restore({})
 	Manager.load_game(SMOKE_SAVE)
 	await _frames(8)
 	DirAccess.remove_absolute(SMOKE_SAVE)
-	if !_check(progress.circular_strike_learned && progress.points_left == 1 &&
+	if !_check(progress.circular_strike_learned && progress.points_left == 1 && progress.xp == xp_before_save &&
+		progress.level == 2 && !progress.award_xp("sawmill/queen", 160) &&
+		tree.current_scene.player.maxHealth == before_vitality + 5 &&
 		!tree.current_scene.has_node("SpiderQueen"), "learned skill or boss victory did not survive load"):
 		return
 	print("SAWMILL_SMOKE_OK")

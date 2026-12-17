@@ -38,6 +38,7 @@ var speed = SPEED
 var gravity = 980
 var health = 90
 var damage = 20
+@export var xp_id := ""
 var is_alive = true
 var is_inChaseArea = false
 var direction
@@ -55,6 +56,8 @@ const soundSword1 = preload("res://assets/sounds/SFX/Attacks/Sword Attacks Hits 
 const soundSword2 = preload("res://assets/sounds/SFX/Attacks/Sword Attacks Hits and Blocks/Sword Attack 3.wav")
 
 func _ready():
+	if xp_id.is_empty():
+		xp_id = Global.legacy_mob_encounter_id(self)
 	add_to_group("Persist")
 	player = get_parent().get_parent().find_child("Player").get_child(-1)
 	if !is_alive:
@@ -153,6 +156,7 @@ func recover():
 		currentState = STATE.IDLE
 
 func death():
+	Global.combat_progress.award_xp(xp_id, 25)
 	is_alive = false
 	var randStream = AudioStreamRandomizer.new()
 	randStream.add_stream(0, soundHurt0)
@@ -184,6 +188,7 @@ func saveData():
 		"health" : health,
 		"is_inChaseArea": is_inChaseArea,
 		"direction": direction,
-		"is_alive" : is_alive
+		"is_alive" : is_alive,
+		"xp_id": xp_id
 	}
 	return saveDict
