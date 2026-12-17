@@ -1,0 +1,81 @@
+extends CanvasLayer
+
+const NAMES := {"strength": "Сила", "agility": "Ловкость", "vitality": "Живучесть"}
+const FONT = preload("res://fonts/belwebdbtrusbyme_bold.otf")
+var panel := PanelContainer.new()
+var points_label := Label.new()
+var skill_label := Label.new()
+var learn_button := Button.new()
+var buttons := {}
+
+func _ready():
+	layer = 12
+	add_child(panel)
+	panel.position = Vector2(26, 72)
+	panel.custom_minimum_size = Vector2(360, 0)
+	panel.hide()
+	var theme := Theme.new()
+	theme.default_font = FONT
+	theme.default_font_size = 19
+	panel.theme = theme
+	var margin := MarginContainer.new()
+	for side in ["top", "bottom", "left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 14)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	margin.add_child(box)
+	var title := Label.new()
+	title.text = "Ричард · боевые навыки"
+	box.add_child(title)
+	box.add_child(points_label)
+	for key in NAMES:
+		var button := Button.new()
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(_spend.bind(key))
+		box.add_child(button)
+		buttons[key] = button
+	box.add_child(HSeparator.new())
+	box.add_child(skill_label)
+	learn_button.focus_mode = Control.FOCUS_NONE
+	learn_button.text = "Изучить за 1 очко навыка"
+	learn_button.pressed.connect(_learn)
+	box.add_child(learn_button)
+	var close := Button.new()
+	close.focus_mode = Control.FOCUS_NONE
+	close.text = "Закрыть (K)"
+	close.pressed.connect(panel.hide)
+	box.add_child(close)
+
+func _unhandled_input(event: InputEvent):
+	if event.is_action_pressed("combat_skills") && !event.is_echo():
+		panel.visible = !panel.visible
+		if panel.visible:
+			refresh()
+		get_viewport().set_input_as_handled()
+
+func _spend(key: String):
+	Global.combat_progress.spend_attribute(key)
+	refresh()
+
+func _learn():
+	if Global.combat_progress.learn(_has_scroll(), Global.gate_knight_defeated):
+		Global.sendNotification.emit("Изучен «Круговой удар»  •  Q")
+	refresh()
+
+func _has_scroll() -> bool:
+	return Global.forest_cleared.has(Global.combat_progress.SCROLL_KEY)
+
+func refresh():
+	var progress = Global.combat_progress
+	points_label.text = "Очки характеристик: %d" % progress.points_left
+	for key in NAMES:
+		buttons[key].text = "%s: %d   +" % [NAMES[key], progress.attributes[key]]
+		buttons[key].disabled = progress.points_left == 0
+	if progress.circular_strike_learned:
+		skill_label.text = "Круговой удар изучен (Q)"
+	elif !_has_scroll():
+		skill_label.text = "Круговой удар: найди свиток"
+	else:
+		skill_label.text = "Круговой удар: Сила ≥ 2, Ловкость ≥ 2\nСвободных очков навыка: %d" % int(Global.gate_knight_defeated)
+	learn_button.disabled = !progress.can_learn(_has_scroll(), Global.gate_knight_defeated)

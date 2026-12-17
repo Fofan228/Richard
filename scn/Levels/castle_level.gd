@@ -1,6 +1,7 @@
 extends Node2D
 
 var throwableAxe = preload("res://scn/Items/throwable_axe.tscn")
+const TRAINING_YARD = preload("res://scn/Levels/axe_yard.tscn")
 var maxHealthSpawn = Global.playerMaxHealth
 var is_nearExit = false
 var is_nearLever = false
@@ -21,10 +22,14 @@ func _ready():
 	Events.connect("throwAxe", Callable(self, "_on_throw_axe"))
 	Events.connect("healthChanged", Callable(self, "_on_player_char_health_changed"))
 	Events.connect("maxHealthChanged", Callable(self, "_on_player_char_max_health_changed"))
+	Events.bossDefeated.connect(_on_gate_knight_defeated)
 	
 	healthBar.max_value = Global.playerMaxHealth
 	healthBar.value = Global.playerCurrentHealth
 	Global.is_axePicked = true
+	Global.is_axeThrown = false
+	if Global.gate_knight_defeated:
+		add_child(TRAINING_YARD.instantiate())
 	
 	# save scene for checkpoint
 	# transition after death to mainmenu and to this level
@@ -69,6 +74,11 @@ func _process(_delta):
 			$ObjectsBehind/DoorToBoss/DoorSounds.stream = soundDoorOpen
 			$ObjectsBehind/DoorToBoss/DoorSounds.play()
 			$ObjectsBehind/DoorToBoss/Lever/LeverAnimPlayer.play("fullRotate")
+
+func _on_gate_knight_defeated():
+	Events.recall_axe.emit()
+	add_child(TRAINING_YARD.instantiate())
+	Global.sendNotification.emit("Изучена «Опора топора»\nТренировочный двор открыт справа")
 
 func _on_player_char_health_changed(health):
 	healthBar.value = health

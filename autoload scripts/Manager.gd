@@ -13,15 +13,15 @@ func _ready():
 	Events.connect("quitPressed", Callable(self, "_on_quit_pressed"))
 	Events.connect("savePressed", Callable(self, "_on_save_pressed"))
 	Events.connect("loadPressed", Callable(self, "_on_load_pressed"))
-	Events.connect("bossDefeated", Callable(self, "_on_boss_defeated"))
 
 func _process(_delta):
-	if get_parent().has_node("Menu"):
+	if get_parent().has_node("Menu") || (get_tree().current_scene && get_tree().current_scene.is_in_group("NoHUD")):
 		healthBar.visible = false
 	else:
 		healthBar.visible = true
 	
-	if (Input.is_action_just_pressed("ui_cancel") && !get_parent().has_node("Menu") 
+	if (Input.is_action_just_pressed("ui_cancel") && !get_parent().has_node("Menu")
+	&& !(get_tree().current_scene && get_tree().current_scene.is_in_group("NoHUD"))
 	&& optionsNode != null && optionsNode.visible != true
 	&& gameOverWindow != null && gameOverWindow.visible != true):
 		isGamePaused = !isGamePaused
@@ -49,13 +49,8 @@ func _on_load_pressed():
 	load_game()
 	isGamePaused = !isGamePaused
 
-func _on_boss_defeated():
-	isGamePaused = true
-	pauseMenu.hide()
-	gameOverWindow.show()
-
-func save_game():
-	var saveFile = FileAccess.open("user://savegame.save", FileAccess.WRITE)
+func save_game(save_path: String = "user://savegame.save"):
+	var saveFile = FileAccess.open(save_path, FileAccess.WRITE)
 	var saveNodes = get_tree().get_nodes_in_group("Persist")
 	var levelNode = get_tree().get_first_node_in_group("Persist")
 	var scene = PackedScene.new()
@@ -71,7 +66,11 @@ func save_game():
 	var playerNode = levelNode.find_child("Player").get_child(0)
 	
 	# firstly saving level and player nodes
-	saveFile.store_line(JSON.stringify(saveNodes[saveNodes.find(levelNode)].call("saveData")))
+	var level_data = levelNode.saveData()
+	level_data["gate_knight_defeated"] = Global.gate_knight_defeated
+	level_data["forest_cleared"] = Global.forest_cleared
+	level_data["combat_progress"] = Global.combat_progress.snapshot()
+	saveFile.store_line(JSON.stringify(level_data))
 	saveFile.store_line(JSON.stringify(saveNodes[saveNodes.find(playerNode)].call("saveData")))
 	for node in saveNodes:
 		if node.scene_file_path.is_empty():
@@ -89,8 +88,8 @@ func save_game():
 		var jsonString = JSON.stringify(nodeData)
 		saveFile.store_line(jsonString)
 
-func load_game(): # not safe
-	if !FileAccess.file_exists("user://savegame.save"):
+func load_game(save_path: String = "user://savegame.save"): # not safe
+	if !FileAccess.file_exists(save_path):
 		return 
 	
 	var saveNodes = get_tree().get_nodes_in_group("Persist")
@@ -98,7 +97,7 @@ func load_game(): # not safe
 	if saveNodes.size() != 0:
 		saveNodes[0].free()
 	
-	var saveFile = FileAccess.open("user://savegame.save", FileAccess.READ)
+	var saveFile = FileAccess.open(save_path, FileAccess.READ)
 	# load level and delete old nodes in it
 	loadLevel(saveFile)
 	# get new nodes from loaded level
@@ -119,6 +118,8 @@ func load_game(): # not safe
 		var nodeData = json.get_data()
 		var newObject = load(nodeData["filename"]).instantiate()
 		get_node(nodeData["parent"]).add_child(newObject)
+		# Include restored actors when a door packs the level for the return trip.
+		newObject.owner = get_tree().current_scene
 		newObject.position = Vector2(nodeData["pos_x"], nodeData["pos_y"])
 		newObject.add_to_group("Persist")
 		for i in nodeData.keys():
@@ -135,6 +136,15 @@ func loadLevel(saveFile):
 	var json = JSON.new()
 	json.parse(jsonString)
 	var nodeData = json.get_data()
+	Global.gate_knight_defeated = nodeData.get("gate_knight_defeated", false)
+	nodeData.erase("gate_knight_defeated")
+	Global.forest_cleared = nodeData.get("forest_cleared", {})
+	nodeData.erase("forest_cleared")
+	Global.combat_progress.restore(nodeData.get("combat_progress", {}))
+	nodeData.erase("combat_progress")
+	if Global.gate_knight_defeated:
+		Global.is_axePicked = true
+		Global.is_axeThrown = false
 	
 	var newObject
 	if nodeData["filename"] == "" && Global.savedLevels[0] != null:
@@ -149,6 +159,8 @@ func loadLevel(saveFile):
 		newObject = load(nodeData["filename"]).instantiate()
 	
 	get_node(nodeData["parent"]).add_child(newObject)
+	# SceneTree needs the restored level as its current scene for the next transition.
+	get_tree().current_scene = newObject
 	newObject.position = Vector2(nodeData["pos_x"], nodeData["pos_y"])
 	newObject.add_to_group("Persist")
 	for i in nodeData.keys():

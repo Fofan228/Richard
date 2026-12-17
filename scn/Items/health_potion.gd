@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+signal picked_up
+
 var gravity = 980
 var is_inPickArea = false
 var is_picked = false
@@ -15,6 +17,7 @@ func _physics_process(delta):
 	
 	if is_inPickArea && Global.playerCurrentHealth < Global.playerMaxHealth:
 		Events.emit_signal("healthPotionPicked", healPoints)
+		picked_up.emit()
 		queue_free()
 	
 	move_and_slide()

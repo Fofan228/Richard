@@ -113,6 +113,15 @@ use={
 ]
 }
 
+combat_skills={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":75)]
+}
+circular_strike={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":81)]
+}
+
 [layer_names]
 
 2d_physics/layer_1="world"
