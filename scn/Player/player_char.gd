@@ -107,7 +107,7 @@ func _physics_process(delta):
 		return
 	if _can_start_ground_skill() && Input.is_action_just_pressed("heavy_strike") && Global.combat_progress.heavy_strike_learned:
 		_start_heavy_charge()
-	elif _can_start_ground_skill() && Input.is_action_just_pressed("backstep") && Global.combat_progress.backstep_learned && _backstep_cooldown <= 0.0:
+	elif _can_start_ground_skill(false) && Input.is_action_just_pressed("backstep") && Global.combat_progress.backstep_learned && _backstep_cooldown <= 0.0:
 		_start_backstep()
 	var direction = Input.get_axis("left", "right")
 	var recall = Global.gate_knight_defeated && Global.is_axeThrown && Input.is_action_just_pressed("throw")
@@ -376,8 +376,8 @@ func crouchAttack():
 		velocity.x = move_toward(velocity.x, 0, SPEED)
 		currentState = STATE.CROUCH
 
-func _can_start_ground_skill() -> bool:
-	return !_skills_panel.is_open() && is_on_floor() && currentState in [STATE.IDLE, STATE.MOVE] && !is_cooldown
+func _can_start_ground_skill(require_attack_ready := true) -> bool:
+	return !_skills_panel.is_open() && is_on_floor() && currentState in [STATE.IDLE, STATE.MOVE] && (!require_attack_ready || !is_cooldown)
 
 func _start_heavy_charge():
 	_charge_time = 0.0
@@ -412,7 +412,8 @@ func _start_backstep():
 	animPlayer.play(&"backstep")
 
 func _backstep(delta: float):
-	if !is_on_floor() || is_on_wall() || _backstep_time <= 0.0:
+	var blocked := is_on_wall() && get_wall_normal().x * _backstep_direction < -0.1
+	if !is_on_floor() || blocked || _backstep_time <= 0.0:
 		velocity.x = 0.0
 		posBeforeFall = position.y
 		currentState = STATE.IDLE if is_on_floor() else STATE.FALL
