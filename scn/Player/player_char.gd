@@ -22,6 +22,7 @@ const SPEED = 400.0
 const JUMP_VELOCITY_STEP = -25
 const gravity = 980
 const SKILL_PANEL = preload("res://scn/UI/combat_progress_panel.gd")
+const MOTION_FX = preload("res://scn/Player/combat_motion_fx.gd")
 const CIRCULAR_EFFECT = preload("res://scn/Player/circular_strike_effect.gd")
 const CIRCULAR_RADIUS = 128.0
 const CIRCULAR_DAMAGE = 65
@@ -43,6 +44,7 @@ var _charge_time := 0.0
 var _backstep_time := 0.0
 var _backstep_cooldown := 0.0
 var _backstep_direction := 0.0
+var _charge_cue_played := false
 var _skills_panel: CanvasLayer
 
 var jumpPower = 0
@@ -381,8 +383,10 @@ func _can_start_ground_skill(require_attack_ready := true) -> bool:
 
 func _start_heavy_charge():
 	_charge_time = 0.0
+	_charge_cue_played = false
 	currentState = STATE.HEAVY_CHARGE
 	animPlayer.play(&"heavyCharge")
+	_combat_motion_cue(&"charge_start")
 
 func _heavy_charge(delta: float):
 	velocity.x = 0
@@ -393,6 +397,9 @@ func _heavy_charge(delta: float):
 		return
 	if Input.is_action_pressed("heavy_strike"):
 		_charge_time += delta
+		if !_charge_cue_played && _charge_time >= HEAVY_CHARGE_MIN:
+			_charge_cue_played = true
+			_combat_motion_cue(&"charge_ready")
 		if _charge_time < HEAVY_CHARGE_MAX:
 			return
 	if _charge_time < HEAVY_CHARGE_MIN:
@@ -414,6 +421,9 @@ func _start_backstep():
 func _backstep(delta: float):
 	var blocked := is_on_wall() && get_wall_normal().x * _backstep_direction < -0.1
 	if !is_on_floor() || blocked || _backstep_time <= 0.0:
+		if is_on_floor():
+			_combat_motion_cue(&"step_brake")
+		animSprite.offset = Vector2.ZERO
 		velocity.x = 0.0
 		posBeforeFall = position.y
 		currentState = STATE.IDLE if is_on_floor() else STATE.FALL
@@ -426,12 +436,16 @@ func _attack_pressed() -> bool:
 
 func _start_swing(clip: StringName, audio: AudioStreamPlayer):
 	_swing_clip = clip
+	if clip == &"attack1":
+		_play_swing_sound(audio, 2.0)
+	animPlayer.play(clip)
+
+func _play_swing_sound(audio: AudioStreamPlayer, variation: float):
 	var swing := AudioStreamRandomizer.new()
 	swing.add_stream(0, soundSwing)
-	swing.random_pitch = 2
+	swing.random_pitch = variation
 	audio.stream = swing
 	audio.play()
-	animPlayer.play(clip)
 
 func attack():
 	if _swing_clip == &"":
@@ -441,8 +455,9 @@ func attack():
 			currentState = STATE.FALL
 			return
 		_start_swing(&"attack1", $ParallelSFX if _swing_started_on_ground else $Sounds)
-	elif _swing_started_on_ground && is_on_floor() && Global.combat_progress.double_strike_learned && _attack_pressed() && animPlayer.current_animation_position >= COMBO_BUFFER_START:
+	elif _swing_started_on_ground && is_on_floor() && Global.combat_progress.double_strike_learned && !_queue_followup && _attack_pressed() && animPlayer.current_animation_position >= COMBO_BUFFER_START:
 		_queue_followup = true
+		_combat_motion_cue(&"combo_buffer")
 	velocity.x = 0
 	if !_swing_started_on_ground && !is_on_floor():
 		velocity.y = -40
@@ -478,12 +493,52 @@ func _finish_swing():
 		currentState = STATE.IDLE
 
 func _cancel_swing():
+	animSprite.offset = Vector2.ZERO
 	if _swing_clip != &"":
 		$AttackDirection/DamageBox/HitBox/CollisionPolygon2D.set_deferred("disabled", true)
 	_swing_clip = &""
 	_queue_followup = false
 	_charge_time = 0.0
 	_special_targets.clear()
+
+func _combat_motion_cue(cue: StringName):
+	# Stale deferred animation callbacks must not fire after an interruption.
+	match cue:
+		&"combo_swing":
+			if currentState != STATE.ATTACK2 || _swing_clip != &"attack2":
+				return
+		&"heavy_swing":
+			if currentState != STATE.HEAVY_STRIKE || _swing_clip != &"heavyStrike":
+				return
+		&"step_push":
+			if currentState != STATE.BACKSTEP:
+				return
+	if cue in [&"combo_swing", &"heavy_swing"]:
+		_play_swing_sound($ParallelSFX, 1.12)
+	var forward := -1.0 if animSprite.flip_h else 1.0
+	var anchor := global_position
+	match cue:
+		&"charge_start", &"charge_ready":
+			anchor += Vector2(-32.0 * forward, -75)
+		&"combo_buffer":
+			anchor += Vector2(42.0 * forward, -28)
+		&"combo_swing", &"heavy_swing":
+			anchor += Vector2(10.0 * forward, -15.0)
+		&"step_push", &"step_brake":
+			anchor += Vector2(0, 27.0)
+	_spawn_combat_fx(cue, anchor, forward, cue == &"step_push")
+
+func _spawn_combat_fx(cue: StringName, anchor: Vector2, forward: float, afterimage := false):
+	var level := get_tree().current_scene as Node2D
+	if !is_instance_valid(level) || !level.is_ancestor_of(self):
+		return
+	var fx := MOTION_FX.new()
+	fx.configure(cue, forward)
+	fx.position = level.to_local(anchor)
+	if afterimage:
+		fx.set_ghost(animSprite, level.to_local(animSprite.global_position) - fx.position)
+	# Impacts can be requested while the physics server is flushing area signals.
+	level.add_child.call_deferred(fx)
 
 func takeHit():
 	if animPlayer.current_animation != "hit":
@@ -648,6 +703,10 @@ func _on_hit_box_area_entered(area):
 			return
 		_special_targets[id] = true
 		base_damage = FOLLOWUP_DAMAGE if _swing_clip == &"attack2" else HEAVY_DAMAGE
+		var forward := -1.0 if animSprite.flip_h else 1.0
+		_spawn_combat_fx(&"impact_light" if _swing_clip == &"attack2" else &"impact_heavy",
+			Vector2(clampf(area.global_position.x, global_position.x - 137, global_position.x + 137),
+				clampf(area.global_position.y, global_position.y - 78, global_position.y + 13)), forward)
 	var randStream = AudioStreamRandomizer.new()
 	randStream.add_stream(0, swordHit)
 	randStream.random_pitch = 2
