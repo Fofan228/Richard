@@ -1,10 +1,12 @@
 extends Node
 
 const SLOT := "user://combat-perks-smoke.save"
+const MOTION_FX = preload("res://scn/Player/combat_motion_fx.gd")
 var front: Area2D
 var rear: Area2D
 var front_hits: Array[int] = []
 var rear_hits: Array[int] = []
+var animation_cues: Array[StringName] = []
 
 func _ready():
 	_run.call_deferred()
@@ -45,6 +47,27 @@ func _target(parent: Node, pos: Vector2) -> Area2D:
 	parent.add_child(hurt)
 	return hurt
 
+func _on_child_entered(child: Node):
+	if child.get_script() == MOTION_FX:
+		animation_cues.append(child.cue)
+
+func _cue_matches_active_frame(player: Node, clip: StringName, cue: StringName) -> bool:
+	var anim: Animation = player.animPlayer.get_animation(clip)
+	var hitbox := anim.find_track(NodePath("AttackDirection/DamageBox/HitBox/CollisionPolygon2D:disabled"), Animation.TYPE_VALUE)
+	var pose := anim.find_track(NodePath("AnimatedSprite2D:frame"), Animation.TYPE_VALUE)
+	var method := anim.find_track(NodePath("."), Animation.TYPE_METHOD)
+	if hitbox < 0 || pose < 0 || method < 0 || anim.track_get_key_count(hitbox) != 3:
+		return false
+	var active_time := anim.track_get_key_time(hitbox, 1)
+	for key in anim.track_get_key_count(method):
+		if anim.method_track_get_name(method, key) != &"_combat_motion_cue" || anim.method_track_get_params(method, key) != [cue]:
+			continue
+		var active_key := anim.track_find_key(pose, active_time)
+		return active_key >= 0 && anim.track_get_key_value(pose, active_key) == 6 && \
+			is_equal_approx(active_time, anim.track_get_key_time(method, key)) && \
+			anim.track_get_key_value(hitbox, 1) == false && anim.track_get_key_value(hitbox, 2) == true
+	return false
+
 func _run():
 	var tree := get_tree()
 	Global.gate_knight_defeated = true
@@ -52,7 +75,12 @@ func _run():
 	tree.change_scene_to_file("res://scn/Levels/sawmill.tscn")
 	await _frames(18)
 	var mill := tree.current_scene
+	mill.child_entered_tree.connect(_on_child_entered)
 	var player = mill.player
+	if !_check(_cue_matches_active_frame(player, &"attack2", &"combo_swing") &&
+		_cue_matches_active_frame(player, &"heavyStrike", &"heavy_swing"),
+		"the action frame, hitbox, and visible swing must begin on the same key"):
+		return
 	player.position = Vector2(430, -60)
 	await _frames(35)
 	if !_check(player.is_on_floor(), "test floor unreachable"):
@@ -76,7 +104,7 @@ func _run():
 	await _frames(7)
 	await _press("attack")
 	await _frames(68)
-	if !_check(front_hits == [52] && rear_hits.is_empty(),
+	if !_check(front_hits == [52] && rear_hits.is_empty() && animation_cues.is_empty(),
 		"unlearned combo added a hit, or normal hit missing: %s / %s" % [front_hits, rear_hits]):
 		return
 	progress.award_xp("fixture/start", 100)
@@ -109,43 +137,54 @@ func _run():
 	await _frames(7)
 	await _press("attack")
 	await _frames(68)
-	if !_check(front_hits == [52, 40] && rear_hits.is_empty(),
+	if !_check(front_hits == [52, 40] && rear_hits.is_empty() &&
+		animation_cues.count(&"combo_swing") == 1 && animation_cues.count(&"impact_light") == 1 &&
+		animation_cues.count(&"combo_buffer") == 1,
 		"double strike did not hit exactly twice and only in front: %s / %s" % [front_hits, rear_hits]):
 		return
 	front_hits.clear()
+	animation_cues.clear()
 	await _press("attack")
 	await _frames(7)
 	await _press("attack")
 	await _frames(7)
 	player.hpCheckSubtract(1)
 	await _frames(80)
-	if !_check(!front_hits.has(40), "taking damage did not cancel the buffered follow-up"):
+	if !_check(!front_hits.has(40) && animation_cues.count(&"combo_swing") == 0 &&
+		player.animSprite.offset == Vector2.ZERO, "taking damage did not clear the follow-up effects and pose"):
 		return
 
 	progress.award_xp("fixture/heavy", 350)
 	if !_check(progress.learn_heavy_strike(), "level 4 did not unlock an available heavy strike"):
 		return
 	front_hits.clear()
+	animation_cues.clear()
 	await _press("heavy_strike")
 	await _frames(50)
-	if !_check(front_hits.is_empty(), "a tap landed a charged attack"):
+	if !_check(front_hits.is_empty() && !animation_cues.has(&"charge_ready") && player.animSprite.offset == Vector2.ZERO, "a tap armed or landed a charged attack: %s %s %s" % [front_hits, animation_cues, player.animSprite.offset]):
 		return
+	animation_cues.clear()
 	Input.action_press("heavy_strike")
 	await _frames(27)
-	if !_check(player.currentState == player.STATE.HEAVY_CHARGE && front_hits.is_empty(), "heavy attack hit while charging"):
+	if !_check(player.currentState == player.STATE.HEAVY_CHARGE && front_hits.is_empty() &&
+		animation_cues == [&"charge_start", &"charge_ready"], "heavy attack charge telegraph did not precede the swing"):
 		return
 	Input.action_release("heavy_strike")
 	await _frames(70)
-	if !_check(front_hits == [84] && rear_hits.is_empty(), "charged attack did not land exactly once: %s" % [front_hits]):
+	if !_check(front_hits == [84] && rear_hits.is_empty() &&
+		animation_cues.count(&"heavy_swing") == 1 && animation_cues.count(&"impact_heavy") == 1,
+		"charged attack did not land with one swing cue and one impact: %s" % [front_hits]):
 		return
 	front_hits.clear()
+	animation_cues.clear()
 	Input.action_press("heavy_strike")
 	await _frames(13)
 	player.hpCheckSubtract(1)
 	await _frames(34)
 	Input.action_release("heavy_strike")
 	await _frames(80)
-	if !_check(front_hits.is_empty(), "interrupted heavy attack still landed"):
+	if !_check(front_hits.is_empty() && !animation_cues.has(&"heavy_swing") && !animation_cues.has(&"charge_ready") &&
+		player.animSprite.offset == Vector2.ZERO, "interrupted heavy attack left a ready/swing effect or pose"):
 		return
 
 	Input.action_press("heavy_strike")
@@ -157,10 +196,12 @@ func _run():
 	if !_check(progress.learn_backstep(), "level 6 did not unlock an available backstep"):
 		return
 	var before: Vector2 = player.position
+	animation_cues.clear()
 	await _press("backstep")
 	await _frames(15)
 	var after: Vector2 = player.position
-	if !_check(after.x < before.x - 55.0 && !player.animSprite.flip_h && player.is_on_floor(),
+	if !_check(after.x < before.x - 55.0 && !player.animSprite.flip_h && player.is_on_floor() &&
+		animation_cues == [&"step_push", &"step_brake"] && player.animSprite.offset == Vector2.ZERO,
 		"backstep did not move backward and keep facing: %s -> %s" % [before, after]):
 		return
 	await _press("backstep")
@@ -213,5 +254,5 @@ func _run():
 		progress.circular_strike_learned && progress.skill_points() == 0 && player.currentState != player.STATE.HEAVY_CHARGE,
 		"perks, spent points or transient combat state did not survive load correctly"):
 		return
-	print("COMBAT_PERKS_OK shared_points, normal_hit, combo, charge, interruption, backstep, save")
+	print("COMBAT_PERKS_OK shared_points, normal_hit, combo, charge, interruption, backstep, save, animation_cues")
 	tree.quit()

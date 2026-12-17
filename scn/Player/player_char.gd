@@ -423,7 +423,7 @@ func _backstep(delta: float):
 	if !is_on_floor() || blocked || _backstep_time <= 0.0:
 		if is_on_floor():
 			_combat_motion_cue(&"step_brake")
-		animSprite.offset = Vector2.ZERO
+		_cancel_swing()
 		velocity.x = 0.0
 		posBeforeFall = position.y
 		currentState = STATE.IDLE if is_on_floor() else STATE.FALL
@@ -493,6 +493,9 @@ func _finish_swing():
 		currentState = STATE.IDLE
 
 func _cancel_swing():
+	if animPlayer.current_animation in [&"attack2", &"heavyCharge", &"heavyStrike", &"backstep"]:
+		# Stop writing pose offsets before restoring the neutral sprite.
+		animPlayer.stop(true)
 	animSprite.offset = Vector2.ZERO
 	if _swing_clip != &"":
 		$AttackDirection/DamageBox/HitBox/CollisionPolygon2D.set_deferred("disabled", true)
