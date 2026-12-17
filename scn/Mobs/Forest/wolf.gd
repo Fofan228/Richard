@@ -1,9 +1,9 @@
 extends "res://scn/Mobs/Forest/beast_art.gd"
 
 const FUR = {
-	"k": Color("101321"), "b": Color("20263a"), "g": Color("37445a"),
-	"s": Color("617489"), "l": Color("a4b7bb"), "w": Color("ece3c8"),
-	"o": Color("ff8e25"), "y": Color("ffe178"), "r": Color("aa3641")
+	"k": Color("1a0e13"), "b": Color("2b2931"), "g": Color("4b495e"),
+	"s": Color("697484"), "l": Color("9ba8af"), "w": Color("d8cbb1"),
+	"o": Color("c39942"), "y": Color("ffe178"), "r": Color("934325")
 }
 var body: Texture2D
 var head: Texture2D
@@ -79,7 +79,7 @@ func _draw():
 	draw_set_transform(Vector2.ZERO, 0, scale_px)
 	_leg(-12, step + PI, false, bob, flying, true)
 	_leg(8, step, true, bob, flying, true)
-	var tail_y := roundf(-24 + bob + 1.6 * sin(beast.clock * 4.5))
+	var tail_y := roundf(-24 + bob + (4 * t if dead else 1.6 * sin(beast.clock * 4.5)))
 	draw_texture(tail, Vector2(-31, tail_y))
 	draw_texture(body, Vector2(-17, -27 + bob))
 	_leg(-10, step, false, bob, flying, false)
@@ -87,6 +87,8 @@ func _draw():
 	var muzzle := Vector2(9, -35 + bob + (4 if windup else 0))
 	if flying:
 		muzzle += Vector2(3, 3)
+	if dead:
+		muzzle += Vector2(4, roundf(5 * t))
 	var gape := 3 if windup || flying else 0
 	draw_rect(Rect2(muzzle + Vector2(8, 13), Vector2(10, 2 + gape)), FUR.k)
 	draw_rect(Rect2(muzzle + Vector2(10, 14), Vector2(6, gape)), FUR.r)
@@ -101,6 +103,8 @@ func _leg(x: int, step: float, front: bool, bob: float, flying: bool, far: bool)
 	var paw := Vector2(x + roundf(cos(step) * 4), -2 - roundf(maxf(0, sin(step)) * 5))
 	if flying:
 		paw = Vector2(x + (9 if front else -11), -8 if far else -5)
+	if beast.phase == beast.Phase.DEAD:
+		paw = paw.lerp(Vector2(x + (5 if front else -4), -3), beast.progress()).round()
 	var joint := root.lerp(paw, 0.5) + Vector2(-2 if front else 3, 0)
 	var hock := joint.lerp(paw, 0.56) + Vector2(0 if front else -3, 0)
 	var shade: Color = FUR.b if far else FUR.g

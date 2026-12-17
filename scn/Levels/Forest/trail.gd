@@ -5,8 +5,8 @@ const RUINS = preload("res://assets/backgrounds/Tiles.png")
 const PROPS = preload("res://assets/backgrounds/TX Village Props Edited.png")
 const GATE = preload("res://assets/objects/castleGateInsideOpen.png")
 const FONT = preload("res://fonts/belwebdbtrusbyme_bold.otf")
-const MOSS = Color(0.66, 0.9, 0.95)
-const WOOD = Color(0.84, 0.85, 0.8)
+const MOSS = Color(0.79, 0.87, 0.75)
+const WOOD = Color(0.89, 0.82, 0.72)
 var rng := RandomNumberGenerator.new()
 
 func _draw():
@@ -79,10 +79,10 @@ func _sign(x: int, y: int, caption: String):
 
 func _bridge():
 	# Match the walkable surface of the deck to the adjoining banks.
-	draw_rect(Rect2(2320, 0, 736, 165), Color("274956"))
+	draw_rect(Rect2(2320, 0, 736, 165), Color("3d5554"))
 	for i in 80:
 		draw_rect(Rect2(rng.randi_range(2320, 2980), rng.randi_range(34, 162),
-			rng.randi_range(6, 76), 3), Color("577e84", 0.65))
+			rng.randi_range(6, 76), 3), Color("788c83", 0.55))
 	for x in range(2320, 3056, 184):
 		_prop(Rect2(864, 112, 128, 80), Rect2(x, -102, 184, 115), WOOD)
 		_prop(Rect2(0, 928, 256, 96), Rect2(x, 0, 184, 114), WOOD)

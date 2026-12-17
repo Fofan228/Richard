@@ -128,39 +128,6 @@ func _draw():
 			var local := to_local(target)
 			draw_line(Vector2(0, -54), local, Color(1.0, 0.75, 0.46, 0.74), 3)
 			draw_line(local + Vector2(-STRIKE_WIDTH * 0.5, -4), local + Vector2(STRIKE_WIDTH * 0.5, -4), Color("#e8a56c"), 6)
-	var wing := sin(elapsed * 24.0) * 13.0
-	if phase == Phase.WARN && !is_breath:
-		wing = lerpf(8, 39, t)
-	if phase == Phase.STRIKE:
-		wing = -24.0 if is_breath else 28.0
-	if phase == Phase.RECOVER || phase == Phase.FALLEN:
-		wing = 46.0
-	var alpha := 1.0 - t if phase == Phase.FALLEN else 1.0
-	var shell := Color("#6a4e47") if wyvern else Color("#73543c")
-	var pinion := Color("#a77467") if wyvern else Color("#b38f64")
-	if phase == Phase.RECOVER:
-		pinion = Color("#d0a478") if wyvern else Color("#dab884")
-	if flash > 0.0:
-		shell = Color("#de9277")
-		pinion = Color("#ffe4b9")
-	shell.a = alpha
-	pinion.a = alpha
-	for side in [-1, 1]:
-		var s := float(side)
-		var a := Vector2(s * 140, -112 + wing)
-		var elbow := Vector2(s * 89, -125 + wing * 0.65)
-		draw_colored_polygon(PackedVector2Array([Vector2(s * 21, -64), elbow, a,
-			Vector2(s * 113, -45 + wing * 0.45), Vector2(s * 75, -74 + wing),
-			Vector2(s * 56, -30 + wing * 0.38)]), pinion)
-		draw_polyline(PackedVector2Array([Vector2(s * 17, -55), elbow, a]), shell, 4)
-		draw_polyline(PackedVector2Array([Vector2(s * 24, -45), Vector2(s * 46, -23), Vector2(s * 55, -6)]), shell, 8)
-	draw_colored_polygon(PackedVector2Array([Vector2(-55, -65), Vector2(19, -80), Vector2(57, -61),
-		Vector2(51, -22), Vector2(-21, -16), Vector2(-70, -34)]), shell)
-	draw_colored_polygon(PackedVector2Array([Vector2(-19, -83), Vector2(22, -106), Vector2(36, -77),
-		Vector2(61, -70), Vector2(34, -55), Vector2(0, -53)]), pinion)
-	var eye := Color("#ffdaa1")
-	eye.a = alpha
-	draw_circle(Vector2(24, -76), 4, eye)
 	if phase != Phase.FALLEN:
 		draw_rect(Rect2(-65, -151, 130, 9), Color("#211b24"))
 		draw_rect(Rect2(-63, -149, 126.0 * hp / max_hp, 5), Color("#cb8060"))

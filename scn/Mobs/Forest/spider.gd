@@ -1,9 +1,9 @@
 extends "res://scn/Mobs/Forest/beast_art.gd"
 
 const SHELL = {
-	"k": Color("100f1c"), "b": Color("211831"), "v": Color("442e51"),
-	"m": Color("79506a"), "l": Color("ac8390"), "a": Color("ed6337"),
-	"y": Color("ffe187"), "w": Color("f7ecdb")
+	"k": Color("1a0e13"), "b": Color("2b2026"), "v": Color("493441"),
+	"m": Color("765462"), "l": Color("ae8a86"), "a": Color("b56b4a"),
+	"y": Color("e9c47b"), "w": Color("e6d9c9")
 }
 var abdomen: Texture2D
 var mask: Texture2D
@@ -54,6 +54,8 @@ func _draw():
 	var lift := roundf(sin(beat) * 1.5)
 	if dropping:
 		lift = -3
+	elif beast.phase == beast.Phase.RECOVER:
+		lift = roundf(3.0 * (1.0 - smoothstep(0.0, 0.55, t)))
 	if dead:
 		lift = 5 * t
 	for side in [-1, 1]:

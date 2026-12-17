@@ -3,6 +3,21 @@ extends "res://scn/Mobs/Forest/spider.gd"
 const SHADOW := Color("#281923")
 const JOINT := Color("#9b626e")
 var hit_flash := 0.0
+var ridge: Texture2D
+
+func _ready():
+	super._ready()
+	ridge = pixels([
+		"....k...k...",
+		"..kkhk.khkk.",
+		".khhhkkhhhkk",
+		"khmgmhmgmhkk",
+		".kddmhmddk..",
+		"...kkkkkk...",
+	], {
+		"k": Color("#1a0e13"), "d": Color("#4b495e"), "m": Color("#765462"),
+		"h": Color("#ae8a86"), "g": Color("#c39942"),
+	})
 
 func flash():
 	hit_flash = 0.14
@@ -54,3 +69,7 @@ func _draw():
 			draw_polyline(PackedVector2Array([joint, knee, foot]), palette, 1.0)
 	draw_texture(abdomen, Vector2(-9, -27 + lift))
 	draw_texture(mask, Vector2(-8, -15 + lift))
+	draw_texture(ridge, Vector2(-6, -21 + lift))
+	if beast.phase == beast.Phase.WARN:
+		draw_rect(Rect2(-4, -13 + lift, 2, 1), Color("#e9c47b"))
+		draw_rect(Rect2(2, -13 + lift, 2, 1), Color("#e9c47b"))

@@ -3,9 +3,10 @@ extends Node2D
 # Paint at sprite resolution once. Every layer spans the entire camera travel,
 # so individual trees don't repeat at the edges of a scrolling texture.
 const PIXEL = 3
+const ORIGINAL_CANOPY = preload("res://assets/backgrounds/bg3.png")
 const HEIGHT = 336
 const SPEEDS = [0.0, 0.13, 0.32, 0.58, 0.84]
-const TREE_SHADES = [Color("638b90"), Color("396574"), Color("214853"), Color("112d39")]
+const TREE_SHADES = [Color("888b79"), Color("626d5b"), Color("455440"), Color("303930")]
 var layers: Array[Sprite2D] = []
 var rng := RandomNumberGenerator.new()
 var clock := 0.0
@@ -21,6 +22,13 @@ func _ready():
 			_forest(canvas, i)
 		var sprite := Sprite2D.new()
 		sprite.show_behind_parent = true
+		if i == 4:
+			# Use the original first-level silhouettes as the nearest stratum.
+			var source := ORIGINAL_CANOPY.get_image()
+			var unit := source.get_size()
+			source.resize(ceili(float(unit.x) / 3), ceili(float(unit.y) / 3), Image.INTERPOLATE_NEAREST)
+			for offset in range(0, w, source.get_width()):
+				canvas.blend_rect(source, Rect2i(Vector2i.ZERO, source.get_size()), Vector2i(offset, -7))
 		sprite.texture = ImageTexture.create_from_image(canvas)
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite.centered = false
@@ -42,8 +50,8 @@ func _process(delta):
 func _sky(canvas: Image):
 	var width := canvas.get_width()
 	for y in HEIGHT:
-		var tint := Color("24415b").lerp(Color("8eb6b3"), smoothstep(25, 137, y))
-		tint = tint.lerp(Color("ffcf8e"), smoothstep(119, 191, y))
+		var tint := Color("414959").lerp(Color("a0aa92"), smoothstep(25, 137, y))
+		tint = tint.lerp(Color("d9b786"), smoothstep(119, 191, y))
 		canvas.fill_rect(Rect2i(0, y, width, 1), tint)
 	for y in range(-48, 49):
 		for x in range(-48, 49):
@@ -57,7 +65,7 @@ func _sky(canvas: Image):
 		canvas.fill_rect(Rect2i(x, y, rng.randi_range(7, 45), 1), Color("fed6ad"))
 	for x in width:
 		var y := int(177 + 12 * sin(x * 0.043) + sin(x * 0.12) * 4 + sin(x * 0.81))
-		canvas.fill_rect(Rect2i(x, y, 1, HEIGHT - y), Color("859d99"))
+		canvas.fill_rect(Rect2i(x, y, 1, HEIGHT - y), Color("8b927d"))
 
 func _forest(canvas: Image, depth: int):
 	var shade: Color = TREE_SHADES[depth - 1]
@@ -74,7 +82,7 @@ func _forest(canvas: Image, depth: int):
 			x += rng.randi_range(69, 134)
 	if depth < 4:
 		for y in range(168, HEIGHT):
-			var fog := Color("9bc3b6", smoothstep(168, 248, y) * 0.38)
+			var fog := Color("a7ad96", smoothstep(168, 248, y) * 0.38)
 			if y > 211 + 14 * depth:
 				canvas.fill_rect(Rect2i(0, y, width, 1), shade.blend(fog))
 			else:
@@ -108,7 +116,7 @@ func _pine(canvas: Image, x: int, base: int, height: int, color: Color):
 
 func _trunk(canvas: Image, x: int, w: int, color: Color):
 	canvas.fill_rect(Rect2i(x, 0, w, HEIGHT), color)
-	canvas.fill_rect(Rect2i(x, 0, 2, HEIGHT), Color("35535a"))
+	canvas.fill_rect(Rect2i(x, 0, 2, HEIGHT), Color("555e44"))
 	for i in 65:
 		var tint := color.lightened(0.06) if i % 3 == 0 else color.darkened(0.22)
 		canvas.fill_rect(Rect2i(x + rng.randi_range(1, w - 2), rng.randi_range(0, 245),
@@ -128,10 +136,10 @@ func _draw():
 	if !camera:
 		return
 	var center := camera.get_screen_center_position()
-	for i in 56:
+	for i in 38:
 		var x := fposmod(i * 193.0 + clock * 9.0 - center.x, 1160.0) - 580.0
 		var y := -28.0 - (i * 43 % 330) + sin(clock * 1.6 + i) * 12.0
 		var p := Vector2(center.x + x, y).round()
 		var glow := 0.45 + 0.4 * sin(clock * 2 + i * 5)
 		draw_rect(Rect2(p, Vector2(3, 3)), Color("ffe999", glow))
-		draw_rect(Rect2(p - Vector2(3, 3), Vector2(9, 9)), Color("fff4aa", glow * 0.12))
+		draw_rect(Rect2(p - Vector2(3, 3), Vector2(9, 9)), Color("e5c986", glow * 0.08))
