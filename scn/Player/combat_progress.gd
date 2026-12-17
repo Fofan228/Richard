@@ -93,6 +93,8 @@ func restore(data: Dictionary, gate_defeated := false, forest_cleared := {}):
 				old_rewards["sawmill/scroll"] = SCROLL_XP
 			elif key == "SawmillSpiderQueen":
 				old_rewards["sawmill/queen"] = SPIDER_QUEEN_XP
+			elif key in ["GriffinDefeated", "WyvernDefeated"]:
+				old_rewards["hunt/" + key] = 250 if key == "WyvernDefeated" else 180
 			elif key in ["ClearingWolf", "RidgeSpider", "BridgeWolf", "WestSpider", "EastSpider", "CampWolf", "CampSpider"]:
 				old_rewards["black_pine/" + key] = FOREST_ENEMY_XP
 	for id in old_rewards:
