@@ -31,6 +31,7 @@ var jumpTimerMax = 0.2
 var is_jumping = false
 var is_climbing = false
 var speedCoef = 1
+var _applied_vitality := 0
 var maxHealth = 80
 var currentHealth = maxHealth
 var damage = 50
@@ -66,6 +67,8 @@ func _ready():
 	add_child(SKILL_PANEL.new())
 	position = Global.playerCurrentPosition
 	maxHealth = Global.playerMaxHealth
+	_applied_vitality = Global.combat_progress.bonus_health()
+	Global.combat_progress.changed.connect(_apply_vitality)
 	currentHealth = Global.playerCurrentHealth
 	changeHorizontalPos(Global.playerDirection)
 	Events.connect("enemyAttack", Callable(self, "_on_take_hit"))
@@ -135,7 +138,7 @@ func _circular_strike():
 			if !get_world_2d().direct_space_state.intersect_ray(wall).is_empty():
 				continue
 			seen[area] = true
-			Events.playerAttack.emit(CIRCULAR_DAMAGE, area)
+			Events.playerAttack.emit(CIRCULAR_DAMAGE + Global.combat_progress.bonus_damage(), area)
 	var effect := CIRCULAR_EFFECT.new()
 	effect.z_index = 7
 	add_child(effect)
@@ -505,7 +508,7 @@ func emitThrowSignal():
 # cooldown between attacks
 func setOnCooldown():
 	is_cooldown = true
-	await get_tree().create_timer(0.65).timeout
+	await get_tree().create_timer(Global.combat_progress.attack_cooldown()).timeout
 	is_cooldown = false
 
 # invulnerability after take damage
@@ -537,7 +540,7 @@ func _on_hit_box_area_entered(area):
 	randStream.random_pitch = 2
 	$Sounds.stream = randStream
 	$Sounds.play()
-	Events.emit_signal("playerAttack", damage, area)
+	Events.emit_signal("playerAttack", damage + Global.combat_progress.bonus_damage(), area)
 
 func _on_crouch_hit_box_area_entered(area):
 	var randStream = AudioStreamRandomizer.new()
@@ -545,7 +548,7 @@ func _on_crouch_hit_box_area_entered(area):
 	randStream.random_pitch = 2
 	$Sounds.stream = randStream
 	$Sounds.play()
-	Events.emit_signal("playerAttack", damage, area)
+	Events.emit_signal("playerAttack", damage + Global.combat_progress.bonus_damage(), area)
 
 func _on_ladder_detector_body_entered(_body):
 	if is_climbing == false:
@@ -574,6 +577,23 @@ func _on_pick_health_potion(healPoints):
 		currentHealth = maxHealth
 	
 	Events.emit_signal("healthChanged", currentHealth)
+
+func _apply_vitality():
+	var bonus: int = Global.combat_progress.bonus_health()
+	var increase := bonus - _applied_vitality
+	if increase <= 0:
+		return
+	_applied_vitality = bonus
+	var level_node := get_tree().current_scene
+	if is_instance_valid(level_node) && "maxHealthSpawn" in level_node:
+		level_node.maxHealthSpawn += increase
+	maxHealth += increase
+	Global.playerMaxHealth = maxHealth
+	get_node("/root/SceneTransition/PlayerUI/HealthBar").max_value = maxHealth
+	Events.maxHealthChanged.emit(maxHealth)
+	if currentHealth > 0:
+		currentHealth = mini(currentHealth + increase, maxHealth)
+		Events.healthChanged.emit(currentHealth)
 
 func _on_pick_max_health_potion(healPoints):
 	$ParallelSFX.stream = soundMaxHealth

@@ -69,6 +69,7 @@ func save_game(save_path: String = "user://savegame.save"):
 	level_data["gate_knight_defeated"] = Global.gate_knight_defeated
 	level_data["forest_cleared"] = Global.forest_cleared
 	level_data["combat_progress"] = Global.combat_progress.snapshot()
+	level_data["max_health"] = Global.playerMaxHealth
 	saveFile.store_line(JSON.stringify(level_data))
 	saveFile.store_line(JSON.stringify(saveNodes[saveNodes.find(playerNode)].call("saveData")))
 	for node in saveNodes:
@@ -101,6 +102,12 @@ func load_game(save_path: String = "user://savegame.save"): # not safe
 	loadLevel(saveFile)
 	# get new nodes from loaded level
 	saveNodes = get_tree().get_nodes_in_group("Persist")
+	# Older saves did not serialize authored encounter IDs. Match surviving
+	# actors of the same kind to the nearest unused placed encounter.
+	var legacy_encounters := {}
+	for candidate in saveNodes:
+		if "xp_id" in candidate && !candidate.xp_id.is_empty():
+			legacy_encounters[candidate.xp_id] = [candidate.scene_file_path, candidate.position]
 	for i in saveNodes:
 		if i == saveNodes[0]:
 			continue
@@ -115,6 +122,20 @@ func load_game(save_path: String = "user://savegame.save"): # not safe
 			continue
 		
 		var nodeData = json.get_data()
+		if !nodeData.has("xp_id"):
+			var nearest := ""
+			var nearest_distance := INF
+			var saved_position := Vector2(nodeData["pos_x"], nodeData["pos_y"])
+			for id in legacy_encounters:
+				var entry: Array = legacy_encounters[id]
+				if entry[0] == nodeData["filename"]:
+					var distance := saved_position.distance_squared_to(entry[1])
+					if distance < nearest_distance:
+						nearest = id
+						nearest_distance = distance
+			if !nearest.is_empty():
+				nodeData["xp_id"] = nearest
+		legacy_encounters.erase(nodeData.get("xp_id", ""))
 		var newObject = load(nodeData["filename"]).instantiate()
 		get_node(nodeData["parent"]).add_child(newObject)
 		# Include restored actors when a door packs the level for the return trip.
@@ -139,7 +160,9 @@ func loadLevel(saveFile):
 	nodeData.erase("gate_knight_defeated")
 	Global.forest_cleared = nodeData.get("forest_cleared", {})
 	nodeData.erase("forest_cleared")
-	Global.combat_progress.restore(nodeData.get("combat_progress", {}))
+	Global.combat_progress.restore(nodeData.get("combat_progress", {}), Global.gate_knight_defeated, Global.forest_cleared)
+	Global.playerMaxHealth = int(nodeData.get("max_health", 80 + Global.combat_progress.bonus_health()))
+	nodeData.erase("max_health")
 	nodeData.erase("combat_progress")
 	if Global.gate_knight_defeated:
 		Global.is_axePicked = true
