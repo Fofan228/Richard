@@ -48,8 +48,8 @@ func _on_load_pressed():
 	load_game()
 	isGamePaused = !isGamePaused
 
-func save_game():
-	var saveFile = FileAccess.open("user://savegame.save", FileAccess.WRITE)
+func save_game(save_path: String = "user://savegame.save"):
+	var saveFile = FileAccess.open(save_path, FileAccess.WRITE)
 	var saveNodes = get_tree().get_nodes_in_group("Persist")
 	var levelNode = get_tree().get_first_node_in_group("Persist")
 	var scene = PackedScene.new()
@@ -86,8 +86,8 @@ func save_game():
 		var jsonString = JSON.stringify(nodeData)
 		saveFile.store_line(jsonString)
 
-func load_game(): # not safe
-	if !FileAccess.file_exists("user://savegame.save"):
+func load_game(save_path: String = "user://savegame.save"): # not safe
+	if !FileAccess.file_exists(save_path):
 		return 
 	
 	var saveNodes = get_tree().get_nodes_in_group("Persist")
@@ -95,7 +95,7 @@ func load_game(): # not safe
 	if saveNodes.size() != 0:
 		saveNodes[0].free()
 	
-	var saveFile = FileAccess.open("user://savegame.save", FileAccess.READ)
+	var saveFile = FileAccess.open(save_path, FileAccess.READ)
 	# load level and delete old nodes in it
 	loadLevel(saveFile)
 	# get new nodes from loaded level

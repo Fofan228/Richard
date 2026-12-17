@@ -87,7 +87,7 @@ offset_left = 5044.0
 offset_top = -394.0
 offset_right = 5612.0
 offset_bottom = -334.0
-text = "Тропа к лесопилке затянута паутиной"
+text = "E  •  На лесопилку"
 label_settings = SubResource("Hint")
 horizontal_alignment = 1
 

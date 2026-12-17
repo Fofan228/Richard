@@ -2,6 +2,7 @@ extends Node2D
 
 const AXE = preload("res://scn/Items/throwable_axe.tscn")
 const ENTRY = Vector2(268, -61)
+const SAWMILL_GATE = Vector2(5510, -61)
 const EXIT = Vector2(126, -60)
 const YARD_RETURN = Vector2(12910, -277)
 const WIDTH = 5632
@@ -14,8 +15,9 @@ var leaving := false
 @onready var health_bar = get_node("/root/SceneTransition/PlayerUI/HealthBar")
 
 func _enter_tree():
-	Global.playerCurrentPosition = ENTRY
-	Global.playerDirection = 1
+	Global.playerCurrentPosition = SAWMILL_GATE if Global.black_pine_from_sawmill else ENTRY
+	Global.playerDirection = -1 if Global.black_pine_from_sawmill else 1
+	Global.black_pine_from_sawmill = false
 	Global.playerTransitionHP = Global.playerCurrentHealth
 	Global.is_axePicked = true
 	Global.is_axeThrown = false
@@ -65,6 +67,12 @@ func _physics_process(_delta):
 	var near_exit := player.position.distance_to(EXIT) < 112
 	$ReturnHint.visible = near_exit
 	$EndHint.visible = player.position.x > WIDTH - 330
+	if player.position.distance_to(SAWMILL_GATE) < 95 && player.is_on_floor() && Input.is_action_just_pressed("use"):
+		leaving = true
+		Events.recall_axe.emit()
+		player.set_physics_process(false)
+		SceneTransition.change_scene_to_file("res://scn/Levels/sawmill.tscn")
+		return
 	if near_exit && player.is_on_floor() && Input.is_action_just_pressed("use"):
 		leaving = true
 		Events.recall_axe.emit()
