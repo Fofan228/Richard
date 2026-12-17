@@ -115,3 +115,8 @@ texture = ExtResource("3_gate")
 points = PackedVector2Array(-26, 34, -26, -38, -12, -38, -12, 34, 2, 34, 2, -38, 16, -38, 16, 34, 30, 34, 30, -38)
 width = 4.0
 default_color = Color(0.55, 0.59, 0.6, 1)
+
+[node name="GriffinTrailSign" type="Label" parent="Courtyard"]
+position = Vector2(267, -141)
+text = "Перевал"
+label_settings = SubResource("Text")

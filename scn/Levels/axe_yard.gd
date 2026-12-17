@@ -3,6 +3,7 @@ extends Node2D
 const CASTLE_EXIT = Vector2(4820, -252)
 const YARD_SPAWN = Vector2(320, -61)
 const RETURN_GATE = Vector2(136, -60)
+const GRIFFIN_GATE = Vector2(330, -61)
 const SAWMILL_GATE = Vector2(496, -61)
 const FOREST_GATE = Vector2(954, -276)
 
@@ -32,6 +33,9 @@ func _physics_process(_delta):
 	$Courtyard/ReturnPrompt.visible = inside && near_door
 	if inside:
 		_update_hint(local_pos)
+		if local_pos.distance_to(GRIFFIN_GATE) < 52 && player.is_on_floor() && Input.is_action_just_pressed("use"):
+			_leave_yard(player, "res://scn/Levels/Hunts/griffin_pass.tscn", false)
+			return
 		if local_pos.distance_to(SAWMILL_GATE) < 54 && Global.forest_cleared.has(Global.SAWMILL_SHORTCUT) && player.is_on_floor() && Input.is_action_just_pressed("use"):
 			_leave_yard(player, "res://scn/Levels/sawmill.tscn", true)
 			return
@@ -66,7 +70,9 @@ func _use_yard_camera():
 	camera.make_current()
 
 func _update_hint(pos: Vector2):
-	if pos.distance_to(SAWMILL_GATE) < 54:
+	if pos.distance_to(GRIFFIN_GATE) < 52:
+		hint.text = "E  •  Грифоний перевал"
+	elif pos.distance_to(SAWMILL_GATE) < 54:
 		hint.text = "E  •  На лесопилку" if Global.forest_cleared.has(Global.SAWMILL_SHORTCUT) else "Решётка заперта со стороны лесопилки"
 	elif pos.distance_to(FOREST_GATE) < 82:
 		hint.text = "E  •  В Чёрный бор"
