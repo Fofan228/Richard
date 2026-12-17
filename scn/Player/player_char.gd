@@ -131,6 +131,9 @@ func _circular_strike():
 	for hit in get_world_2d().direct_space_state.intersect_shape(query, 64):
 		var area := hit["collider"] as Area2D
 		if is_instance_valid(area) && !seen.has(area):
+			var wall := PhysicsRayQueryParameters2D.create(global_position, area.global_position, 1)
+			if !get_world_2d().direct_space_state.intersect_ray(wall).is_empty():
+				continue
 			seen[area] = true
 			Events.playerAttack.emit(CIRCULAR_DAMAGE, area)
 	var effect := CIRCULAR_EFFECT.new()

@@ -165,7 +165,9 @@ func _run():
 		return
 	for i in 3:
 		Events.playerAttack.emit(60, queen.get_node("Hurt"))
-	await _frames(3)
+	if !_check(queen.phase == queen.Phase.DEFEATED, "queen skipped its defeat phase"):
+		return
+	await _frames(40)
 	if !_check(!mill.has_node("SpiderQueen") && Global.forest_cleared.has("SawmillSpiderQueen"),
 		"victory was not recorded"):
 		return

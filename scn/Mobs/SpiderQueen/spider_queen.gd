@@ -5,6 +5,7 @@ const HP_MAX := 240
 const CLEAR_KEY := "SawmillSpiderQueen"
 const ROOF_HEIGHT := 225.0
 const HIT_WIDTH := 184.0
+const ART = preload("res://scn/Mobs/SpiderQueen/queen_art.gd")
 const RUSTLE = preload("res://assets/sounds/GRASS - Pre Jump 8.wav")
 
 var phase := Phase.PERCH
@@ -15,6 +16,7 @@ var hit_committed := false
 var target: Vector2
 var source: Vector2
 var beam_index := 0
+var art: Node2D
 @onready var floor_y := position.y
 @onready var level = get_parent()
 
@@ -23,11 +25,20 @@ func _ready():
 		queue_free()
 		return
 	position.y -= ROOF_HEIGHT
+	$Hurt.monitorable = false
+	art = ART.new()
+	add_child(art)
 	$Silk.stream = RUSTLE
 	Events.playerAttack.connect(_on_player_attack)
 
 func _physics_process(delta: float):
 	if phase == Phase.DEFEATED:
+		elapsed += delta
+		var death_t := minf(elapsed / duration, 1.0)
+		art.modulate.a = 1.0 - death_t
+		queue_redraw()
+		if death_t >= 1.0:
+			queue_free()
 		return
 	var player = level.player
 	if level.leaving || !is_instance_valid(player) || player.currentHealth <= 0:
@@ -72,18 +83,19 @@ func _enter(next: Phase, length: float):
 	elapsed = 0.0
 	duration = length
 	phase = next
+	$Hurt.set_deferred("monitorable", next == Phase.RECOVER)
 
 func _on_player_attack(damage: int, area: Area2D):
-	if phase != Phase.RECOVER || area != $Hurt:
+	if phase != Phase.RECOVER || !hit_committed || area != $Hurt:
 		return
 	hp = maxi(0, hp - damage)
 	if hp == 0:
-		phase = Phase.DEFEATED
+		_enter(Phase.DEFEATED, 0.58)
 		Global.forest_cleared[CLEAR_KEY] = true
 		Global.sendNotification.emit("Матка пауков повержена")
-		queue_free()
 	else:
-		queue_redraw()
+		art.flash()
+	queue_redraw()
 
 func _draw():
 	if phase == Phase.WARN || phase == Phase.DROP:
@@ -93,18 +105,6 @@ func _draw():
 		draw_line(landing + Vector2(-HIT_WIDTH / 2, -3), landing + Vector2(HIT_WIDTH / 2, -3), Color("#e5ad67"), 5)
 	else:
 		draw_line(Vector2(0, -70), Vector2(0, -200), Color("#979781"), 2)
-	var exposed := phase == Phase.RECOVER
-	for side in [-1, 1]:
-		for i in 4:
-			var joint := Vector2(side * (35 + i * 5), -53 + i * 8)
-			var knee := Vector2(side * (63 + i * 9), -69 + i * 14)
-			var foot := Vector2(side * (76 + i * 9), -34 + i * 9)
-			draw_polyline(PackedVector2Array([joint, knee, foot]), Color("#251a29"), 8)
-			draw_polyline(PackedVector2Array([joint, knee, foot]), Color("#836064"), 2)
-	draw_circle(Vector2(0, -58), 48, Color("#33243b"))
-	draw_circle(Vector2(0, -33), 29, Color("#583d53"))
-	for x in [-18, -6, 6, 18]:
-		draw_circle(Vector2(x, -35), 4, Color("#ffc37d") if exposed else Color("#bc6b58"))
-	if phase != Phase.PERCH || position.y > floor_y - ROOF_HEIGHT + 5.0:
+	if phase != Phase.DEFEATED && (phase != Phase.PERCH || position.y > floor_y - ROOF_HEIGHT + 5.0):
 		draw_rect(Rect2(-62, -120, 124, 9), Color("#201718"))
 		draw_rect(Rect2(-60, -118, 120.0 * hp / HP_MAX, 5), Color("#d48c6a"))

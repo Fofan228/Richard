@@ -29,6 +29,10 @@ func _ready():
 	health_bar.max_value = Global.playerMaxHealth
 	_health_changed(Global.playerCurrentHealth)
 	$Scroll.visible = !Global.forest_cleared.has(SCROLL_KEY)
+	if $Scroll.visible:
+		var glow := create_tween().set_loops()
+		glow.tween_property($Scroll, "modulate", Color(1.28, 1.13, 0.90), 0.7)
+		glow.tween_property($Scroll, "modulate", Color.WHITE, 0.7)
 	_bind_player.call_deferred()
 
 func _bind_player():
