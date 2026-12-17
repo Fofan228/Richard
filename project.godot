@@ -122,6 +122,11 @@ circular_strike={
 "events": [Object(InputEventKey,"physical_keycode":81)]
 }
 
+heavy_strike={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":82)]
+}
+
 [layer_names]
 
 2d_physics/layer_1="world"

@@ -9,6 +9,7 @@ var skill_label := Label.new()
 var learn_button := Button.new()
 var buttons := {}
 var double_strike_button: Button
+var heavy_strike_button: Button
 
 func _ready():
 	layer = 12
@@ -46,6 +47,7 @@ func _ready():
 	learn_button.pressed.connect(_learn)
 	box.add_child(learn_button)
 	double_strike_button = _add_perk_button(box, _learn_double_strike)
+	heavy_strike_button = _add_perk_button(box, _learn_heavy_strike)
 	var close := Button.new()
 	close.focus_mode = Control.FOCUS_NONE
 	close.text = "Закрыть (K)"
@@ -82,6 +84,10 @@ func _learn_double_strike():
 	if Global.combat_progress.learn_double_strike():
 		Global.sendNotification.emit("Изучен «Двойной удар»  •  Повтор атаки")
 
+func _learn_heavy_strike():
+	if Global.combat_progress.learn_heavy_strike():
+		Global.sendNotification.emit("Изучен «Тяжёлый удар»  •  Удерживай R")
+
 func _has_scroll() -> bool:
 	return Global.forest_cleared.has(Global.combat_progress.SCROLL_KEY)
 
@@ -103,3 +109,6 @@ func refresh():
 
 	double_strike_button.text = "Двойной удар: повтор атаки" if progress.double_strike_learned else "Двойной удар · Ловкость 2 · 1 очко"
 	double_strike_button.disabled = !progress.can_learn_double_strike()
+
+	heavy_strike_button.text = "Тяжёлый удар: удерживай R" if progress.heavy_strike_learned else "Тяжёлый удар · Сила 2 · 1 очко"
+	heavy_strike_button.disabled = !progress.can_learn_heavy_strike()
