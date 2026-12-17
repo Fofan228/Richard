@@ -1,16 +1,20 @@
 extends Node2D
 
+const ART = preload("res://scn/Levels/original_stage_art.gd")
 const CASTLE = preload("res://assets/backgrounds/main_lev_build.png")
 const PROPS = preload("res://assets/backgrounds/TX Village Props Edited.png")
+
+func _ready():
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 func _draw():
 	# Evening sky and distant watchtowers, behind the inner curtain wall.
 	for i in 48:
-		var sky := Color("493345").lerp(Color("f3ab67"), i / 47.0)
+		var sky := Color("453946").lerp(Color("d4a47b"), i / 47.0)
 		draw_rect(Rect2(-16, -546 + i * 10, 1100, 10), sky)
 	for y in range(-48, 49, 4):
 		var half := floorf(sqrt(48 * 48 - y * y) / 4) * 4
-		draw_rect(Rect2(430 - half, -317 + y, half * 2, 4), Color("ffdb91"))
+		draw_rect(Rect2(430 - half, -317 + y, half * 2, 4), Color("f4d293"))
 	for bank in [Vector2(340, -290), Vector2(745, -358), Vector2(668, -280)]:
 		for i in 4:
 			draw_rect(Rect2(bank + Vector2(13 * i, -4 * i), Vector2(146 - 34 * i, 4)), Color("e99870", 0.48))
@@ -56,11 +60,11 @@ func _draw():
 		draw_line(cut, cut + Vector2(27, -8), Color("ffce7e"), 4)
 	for x in range(0, 1080, 128):
 		_bricks(Rect2(x, 0, 128, 84))
-		draw_texture_rect_region(CASTLE, Rect2(x, 0, 128, 32), Rect2(256, 320, 128, 16))
+		ART.tile(self, ART.CASTLE, ART.COPING, Rect2(x, 0, 128, 26), 2.0, Color(1.35, 1.20, 1.14))
 
 func _bricks(rect: Rect2):
 	# Crop partial courses instead of stretching the bricks to fit each wall.
-	var stone := Color(1.45, 1.32, 1.26)
+	var stone := Color(1.45, 1.26, 1.20)
 	for y in range(0, int(rect.size.y), 224):
 		var size := Vector2(rect.size.x, minf(224, rect.size.y - y))
 		draw_texture_rect_region(CASTLE, Rect2(rect.position + Vector2(0, y), size),
