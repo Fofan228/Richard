@@ -42,6 +42,44 @@ func _until_phase(boss: Node, wanted: int, n: int) -> bool:
 		await get_tree().physics_frame
 	return false
 
+func _walk_approach(stage: Node) -> bool:
+	var player = stage.player
+	var previous_floor := 0.0
+	Input.action_press("right")
+	for i in range(1, stage.trail.size() - 1):
+		var step: Vector2 = stage.trail[i]
+		if step.y < previous_floor:
+			var budget := 145
+			while player.position.x < step.x - 60.0 && budget > 0:
+				budget -= 1
+				await _frames(1)
+			if !_check(budget > 0, "approach blocked before ledge %s at %s" % [str(step), str(player.position)]):
+				Input.action_release("right")
+				return false
+			var landing_budget := 40
+			while !player.is_on_floor() && landing_budget > 0:
+				landing_budget -= 1
+				await _frames(1)
+			if !_check(landing_budget > 0, "approach jump began off the floor"):
+				Input.action_release("right")
+				return false
+			Input.action_press("jump")
+			await _frames(23)
+			Input.action_release("jump")
+			await _frames(23)
+			print("Approach ", stage.name, " ", step, " => ", player.position)
+		previous_floor = step.y
+	var budget := 170
+	while player.position.x < 883.0 && budget > 0:
+		budget -= 1
+		await _frames(1)
+	Input.action_release("right")
+	for i in 45:
+		if player.is_on_floor():
+			break
+		await _frames(1)
+	return _check(budget > 0 && player.is_on_floor(), "could not reach %s arena: %s" % [stage.name, str(player.position)])
+
 func _run():
 	await _opening_route()
 	if bad:
@@ -104,6 +142,17 @@ func _opening_route():
 	if !_check(road.is_leverActivated, "bridge did not activate"):
 		return
 	await _frames(60)
+	Manager.save_game(SLOT)
+	Global.is_axePicked = false
+	Global.is_dungeonGateOpen = false
+	Global.road_bridge_open = false
+	Global.playerMaxHealth = 1
+	Manager.load_game(SLOT)
+	await _frames(18)
+	road = get_tree().current_scene
+	if !_check(Global.is_axePicked && Global.is_dungeonGateOpen && road.is_leverActivated && Global.playerMaxHealth == 80,
+		"opening progress did not survive restoring the road"):
+		return
 	await _use_at(11200, 346)
 	var castle := get_tree().current_scene
 	if !_check(castle.name == "CastleLevel" && !Global.gate_knight_defeated, "road did not lead to an uncleared castle"):
@@ -150,6 +199,8 @@ func _wyvern_route():
 	var stage := get_tree().current_scene
 	if !_check(stage.name == "Watchtower", "tower did not unlock after both hunts"):
 		return
+	if !await _walk_approach(stage):
+		return
 	var dragon := stage.get_node("HuntBoss")
 	dragon.set_physics_process(false)
 	await _use_at(2135, -61)
@@ -194,6 +245,8 @@ func _griffin_route():
 	await _use_at(12330, -61)
 	var stage := get_tree().current_scene
 	if !_check(stage.name == "GriffinPass", "yard gate did not load Griffin Pass"):
+		return
+	if !await _walk_approach(stage):
 		return
 	var boss := stage.get_node("HuntBoss")
 	var initial_hp: int = boss.hp

@@ -5,7 +5,10 @@ var is_inPassRockArea = false
 var is_nearEntrance = false
 var throwableAxe = preload("res://scn/Items/throwable_axe.tscn")
 var maxHealthSpawn = Global.playerMaxHealth
-var is_leverActivated = false
+var is_leverActivated = false:
+	set(value):
+		is_leverActivated = value
+		Global.road_bridge_open = value
 var is_nearLever = false
 var is_nearCastle = false
 
@@ -25,6 +28,15 @@ func _ready():
 		$LevelObjectsFront/DungeonGate/GateBody/CollisionShape2D.disabled = true
 		$LevelObjectsBehind/PassRock/Area2D/OpenSprite.visible = true
 	
+	if Global.road_bridge_open:
+		is_leverActivated = true
+		var drawbridge = $LevelObjectsBehind/Drawbridge/StaticBody2D/DrawbridgeAnimPlayer
+		drawbridge.play("open")
+		drawbridge.seek(drawbridge.current_animation_length, true)
+		var lever = $LevelObjectsBehind/Lever/LeverAnimPlayer
+		lever.play("fullRotate")
+		lever.seek(lever.current_animation_length, true)
+
 	healthBar.max_value = Global.playerMaxHealth
 	healthBar.value = Global.playerCurrentHealth
 	

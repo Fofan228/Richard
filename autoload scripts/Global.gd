@@ -18,6 +18,7 @@ var sawmill_from_yard := false
 const SAWMILL_SHORTCUT = "SawmillYardShortcut"
 var throwDirection = 0
 var is_dungeonGateOpen = false
+var road_bridge_open := false
 var playerMaxHealth = 80
 var playerCurrentHealth = 80
 var playerTransitionHP = 80
