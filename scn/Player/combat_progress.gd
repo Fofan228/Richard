@@ -8,6 +8,7 @@ const STRENGTH_REQUIRED := 2
 const AGILITY_REQUIRED := 2
 const DOUBLE_STRIKE_AGILITY := 2
 const HEAVY_STRIKE_STRENGTH := 2
+const BACKSTEP_AGILITY := 2
 const ATTR_POINTS := 3
 const ATTRS := ["strength", "agility", "vitality"]
 const GATE_KNIGHT_XP := 120
@@ -20,6 +21,7 @@ var points_left := ATTR_POINTS
 var circular_strike_learned := false
 var double_strike_learned := false
 var heavy_strike_learned := false
+var backstep_learned := false
 var level := 1
 var xp := 0
 var rewarded := {}
@@ -30,7 +32,7 @@ func threshold(target_level: int) -> int:
 
 func skill_points() -> int:
 	@warning_ignore("integer_division")
-	return maxi(0, level / 2 - int(circular_strike_learned) - int(double_strike_learned) - int(heavy_strike_learned))
+	return maxi(0, level / 2 - int(circular_strike_learned) - int(double_strike_learned) - int(heavy_strike_learned) - int(backstep_learned))
 
 func award_xp(source_id: String, amount: int) -> bool:
 	if source_id.is_empty() || amount <= 0 || rewarded.has(source_id):
@@ -89,6 +91,16 @@ func learn_heavy_strike() -> bool:
 	changed.emit()
 	return true
 
+func can_learn_backstep() -> bool:
+	return !backstep_learned && skill_points() > 0 && attributes["agility"] >= BACKSTEP_AGILITY
+
+func learn_backstep() -> bool:
+	if !can_learn_backstep():
+		return false
+	backstep_learned = true
+	changed.emit()
+	return true
+
 func bonus_damage() -> int:
 	return 2 * (int(attributes["strength"]) - 1)
 
@@ -104,6 +116,7 @@ func snapshot() -> Dictionary:
 		"circular_strike_learned": circular_strike_learned,
 		"double_strike_learned": double_strike_learned,
 		"heavy_strike_learned": heavy_strike_learned,
+		"backstep_learned": backstep_learned,
 		"rewards": rewarded.duplicate(),
 	}
 
@@ -138,4 +151,5 @@ func restore(data: Dictionary, gate_defeated := false, forest_cleared := {}):
 	circular_strike_learned = data.get("circular_strike_learned", false) == true
 	double_strike_learned = data.get("double_strike_learned", false) == true
 	heavy_strike_learned = data.get("heavy_strike_learned", false) == true
+	backstep_learned = data.get("backstep_learned", false) == true
 	changed.emit()

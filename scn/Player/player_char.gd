@@ -15,7 +15,8 @@ enum STATE {
 	CLIMB,
 	THROW,
 	HEAVY_CHARGE,
-	HEAVY_STRIKE
+	HEAVY_STRIKE,
+	BACKSTEP
 }
 const SPEED = 400.0
 const JUMP_VELOCITY_STEP = -25
@@ -30,12 +31,18 @@ const FOLLOWUP_DAMAGE := 38
 const HEAVY_DAMAGE := 82
 const HEAVY_CHARGE_MIN := 0.36
 const HEAVY_CHARGE_MAX := 0.72
+const BACKSTEP_SPEED := 575.0
+const BACKSTEP_DURATION := 0.21
+const BACKSTEP_COOLDOWN := 0.85
 var circular_cooldown := 0.0
 var _swing_clip := &""
 var _swing_started_on_ground := false
 var _queue_followup := false
 var _special_targets := {}
 var _charge_time := 0.0
+var _backstep_time := 0.0
+var _backstep_cooldown := 0.0
+var _backstep_direction := 0.0
 var _skills_panel: CanvasLayer
 
 var jumpPower = 0
@@ -93,12 +100,15 @@ func _ready():
 # delta - moment of time
 func _physics_process(delta):
 	circular_cooldown = maxf(0.0, circular_cooldown - delta)
+	_backstep_cooldown = maxf(0.0, _backstep_cooldown - delta)
 	if _can_start_ground_skill() && Input.is_action_just_pressed("circular_strike") && Global.combat_progress.circular_strike_learned && circular_cooldown == 0.0:
 		_circular_strike()
 		move_and_slide()
 		return
 	if _can_start_ground_skill() && Input.is_action_just_pressed("heavy_strike") && Global.combat_progress.heavy_strike_learned:
 		_start_heavy_charge()
+	elif _can_start_ground_skill() && Input.is_action_just_pressed("backstep") && Global.combat_progress.backstep_learned && _backstep_cooldown <= 0.0:
+		_start_backstep()
 	var direction = Input.get_axis("left", "right")
 	var recall = Global.gate_knight_defeated && Global.is_axeThrown && Input.is_action_just_pressed("throw")
 	match int(currentState):
@@ -124,6 +134,8 @@ func _physics_process(delta):
 			_ground_special_attack()
 		STATE.HEAVY_CHARGE:
 			_heavy_charge(delta)
+		STATE.BACKSTEP:
+			_backstep(delta)
 		STATE.TAKEHIT:
 			takeHit()
 		STATE.CLIMB:
@@ -391,6 +403,22 @@ func _heavy_charge(delta: float):
 	_special_targets.clear()
 	currentState = STATE.HEAVY_STRIKE
 	_start_swing(&"heavyStrike", $ParallelSFX)
+
+func _start_backstep():
+	currentState = STATE.BACKSTEP
+	_backstep_time = BACKSTEP_DURATION
+	_backstep_cooldown = BACKSTEP_COOLDOWN
+	_backstep_direction = 1.0 if animSprite.flip_h else -1.0
+	animPlayer.play(&"backstep")
+
+func _backstep(delta: float):
+	if !is_on_floor() || is_on_wall() || _backstep_time <= 0.0:
+		velocity.x = 0.0
+		posBeforeFall = position.y
+		currentState = STATE.IDLE if is_on_floor() else STATE.FALL
+		return
+	velocity.x = _backstep_direction * BACKSTEP_SPEED * lerpf(0.45, 1.0, _backstep_time / BACKSTEP_DURATION)
+	_backstep_time -= delta
 
 func _attack_pressed() -> bool:
 	return !_skills_panel.is_open() && Input.is_action_just_pressed("attack")
@@ -707,7 +735,7 @@ func saveData():
 		"pos_x" : position.x,
 		"pos_y" : position.y,
 		"currentHealth" : currentHealth,
-		"currentState" : STATE.IDLE if currentState in [STATE.ATTACK1, STATE.ATTACK2, STATE.HEAVY_CHARGE, STATE.HEAVY_STRIKE] else currentState,
+		"currentState" : STATE.IDLE if currentState in [STATE.ATTACK1, STATE.ATTACK2, STATE.HEAVY_CHARGE, STATE.HEAVY_STRIKE, STATE.BACKSTEP] else currentState,
 		"is_cooldown" : false,
 		"velocity.x" : velocity.x,
 		"velocity.y" : velocity.y,

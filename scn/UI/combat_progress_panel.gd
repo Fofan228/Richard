@@ -10,6 +10,7 @@ var learn_button := Button.new()
 var buttons := {}
 var double_strike_button: Button
 var heavy_strike_button: Button
+var backstep_button: Button
 
 func _ready():
 	layer = 12
@@ -48,6 +49,7 @@ func _ready():
 	box.add_child(learn_button)
 	double_strike_button = _add_perk_button(box, _learn_double_strike)
 	heavy_strike_button = _add_perk_button(box, _learn_heavy_strike)
+	backstep_button = _add_perk_button(box, _learn_backstep)
 	var close := Button.new()
 	close.focus_mode = Control.FOCUS_NONE
 	close.text = "Закрыть (K)"
@@ -88,6 +90,10 @@ func _learn_heavy_strike():
 	if Global.combat_progress.learn_heavy_strike():
 		Global.sendNotification.emit("Изучен «Тяжёлый удар»  •  Удерживай R")
 
+func _learn_backstep():
+	if Global.combat_progress.learn_backstep():
+		Global.sendNotification.emit("Изучен «Отскок»  •  F")
+
 func _has_scroll() -> bool:
 	return Global.forest_cleared.has(Global.combat_progress.SCROLL_KEY)
 
@@ -112,3 +118,6 @@ func refresh():
 
 	heavy_strike_button.text = "Тяжёлый удар: удерживай R" if progress.heavy_strike_learned else "Тяжёлый удар · Сила 2 · 1 очко"
 	heavy_strike_button.disabled = !progress.can_learn_heavy_strike()
+
+	backstep_button.text = "Отскок: F" if progress.backstep_learned else "Отскок · Ловкость 2 · 1 очко"
+	backstep_button.disabled = !progress.can_learn_backstep()
