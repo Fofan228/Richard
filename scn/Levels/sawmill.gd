@@ -1,7 +1,7 @@
 extends Node2D
 
 const AXE = preload("res://scn/Items/throwable_axe.tscn")
-const SCROLL_KEY = "SawmillCircularStrikeScroll"
+const SCROLL_KEY = preload("res://scn/Player/combat_progress.gd").SCROLL_KEY
 const ENTRY = Vector2(200, -61)
 const EXIT = Vector2(124, -61)
 const YARD_GATE = Vector2(948, -276)
@@ -57,7 +57,7 @@ func _physics_process(_delta):
 		Global.forest_cleared[SCROLL_KEY] = true
 		$Scroll.hide()
 		$ScrollHint.hide()
-		Global.sendNotification.emit("Найден свиток «Круговой удар»")
+		Global.sendNotification.emit("Найден свиток «Круговой удар»  •  Навыки: K")
 	elif near_yard:
 		Global.forest_cleared[Global.SAWMILL_SHORTCUT] = true
 		leaving = true

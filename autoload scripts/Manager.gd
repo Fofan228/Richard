@@ -68,6 +68,7 @@ func save_game(save_path: String = "user://savegame.save"):
 	var level_data = levelNode.saveData()
 	level_data["gate_knight_defeated"] = Global.gate_knight_defeated
 	level_data["forest_cleared"] = Global.forest_cleared
+	level_data["combat_progress"] = Global.combat_progress.snapshot()
 	saveFile.store_line(JSON.stringify(level_data))
 	saveFile.store_line(JSON.stringify(saveNodes[saveNodes.find(playerNode)].call("saveData")))
 	for node in saveNodes:
@@ -138,6 +139,8 @@ func loadLevel(saveFile):
 	nodeData.erase("gate_knight_defeated")
 	Global.forest_cleared = nodeData.get("forest_cleared", {})
 	nodeData.erase("forest_cleared")
+	Global.combat_progress.restore(nodeData.get("combat_progress", {}))
+	nodeData.erase("combat_progress")
 	if Global.gate_knight_defeated:
 		Global.is_axePicked = true
 		Global.is_axeThrown = false
