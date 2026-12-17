@@ -8,6 +8,7 @@ var points_label := Label.new()
 var skill_label := Label.new()
 var learn_button := Button.new()
 var buttons := {}
+var double_strike_button: Button
 
 func _ready():
 	layer = 12
@@ -44,11 +45,22 @@ func _ready():
 	learn_button.text = "Изучить за 1 очко навыка"
 	learn_button.pressed.connect(_learn)
 	box.add_child(learn_button)
+	double_strike_button = _add_perk_button(box, _learn_double_strike)
 	var close := Button.new()
 	close.focus_mode = Control.FOCUS_NONE
 	close.text = "Закрыть (K)"
 	close.pressed.connect(panel.hide)
 	box.add_child(close)
+
+func is_open() -> bool:
+	return panel.visible
+
+func _add_perk_button(box: VBoxContainer, callback: Callable) -> Button:
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(callback)
+	box.add_child(button)
+	return button
 
 func _unhandled_input(event: InputEvent):
 	if event.is_action_pressed("combat_skills") && !event.is_echo():
@@ -65,6 +77,10 @@ func _learn():
 	if Global.combat_progress.learn(_has_scroll()):
 		Global.sendNotification.emit("Изучен «Круговой удар»  •  Q")
 	refresh()
+
+func _learn_double_strike():
+	if Global.combat_progress.learn_double_strike():
+		Global.sendNotification.emit("Изучен «Двойной удар»  •  Повтор атаки")
 
 func _has_scroll() -> bool:
 	return Global.forest_cleared.has(Global.combat_progress.SCROLL_KEY)
@@ -84,3 +100,6 @@ func refresh():
 	else:
 		skill_label.text = "Круговой удар: Сила ≥ 2, Ловкость ≥ 2\nСвободных очков навыка: %d" % progress.skill_points()
 	learn_button.disabled = !progress.can_learn(_has_scroll())
+
+	double_strike_button.text = "Двойной удар: повтор атаки" if progress.double_strike_learned else "Двойной удар · Ловкость 2 · 1 очко"
+	double_strike_button.disabled = !progress.can_learn_double_strike()

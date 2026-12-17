@@ -23,7 +23,14 @@ const CIRCULAR_EFFECT = preload("res://scn/Player/circular_strike_effect.gd")
 const CIRCULAR_RADIUS = 128.0
 const CIRCULAR_DAMAGE = 65
 const CIRCULAR_COOLDOWN = 2.2
+const COMBO_BUFFER_START := 0.055
+const FOLLOWUP_DAMAGE := 38
 var circular_cooldown := 0.0
+var _swing_clip := &""
+var _swing_started_on_ground := false
+var _queue_followup := false
+var _followup_targets := {}
+var _skills_panel: CanvasLayer
 
 var jumpPower = 0
 var jumpTimer = 0.0
@@ -64,7 +71,9 @@ const soundMaxHealth = preload("res://assets/sounds/MaxHealthPotion.wav")
 
 func _ready():
 	add_to_group("Persist")
-	add_child(SKILL_PANEL.new())
+	_skills_panel = SKILL_PANEL.new()
+	add_child(_skills_panel)
+	animPlayer.animation_finished.connect(_on_swing_finished)
 	position = Global.playerCurrentPosition
 	maxHealth = Global.playerMaxHealth
 	_applied_vitality = Global.combat_progress.bonus_health()
@@ -78,7 +87,7 @@ func _ready():
 # delta - moment of time
 func _physics_process(delta):
 	circular_cooldown = maxf(0.0, circular_cooldown - delta)
-	if Input.is_action_just_pressed("circular_strike") && Global.combat_progress.circular_strike_learned && 		is_on_floor() && (currentState == STATE.IDLE || currentState == STATE.MOVE) && !is_cooldown && circular_cooldown == 0.0:
+	if !_skills_panel.is_open() && Input.is_action_just_pressed("circular_strike") && Global.combat_progress.circular_strike_learned && 		is_on_floor() && (currentState == STATE.IDLE || currentState == STATE.MOVE) && !is_cooldown && circular_cooldown == 0.0:
 		_circular_strike()
 		move_and_slide()
 		return
@@ -104,8 +113,7 @@ func _physics_process(delta):
 		STATE.ATTACK1:
 			attack()
 		STATE.ATTACK2:
-			#print("State: " + STATE.keys()[currentState])
-			pass
+			_followup_attack()
 		STATE.TAKEHIT:
 			takeHit()
 		STATE.CLIMB:
@@ -170,7 +178,7 @@ func idle():
 			animPlayer.play("startCrouch")
 			currentState = STATE.CROUCH
 		
-		if Input.is_action_just_pressed("attack") && !is_cooldown:
+		if _attack_pressed() && !is_cooldown:
 			currentState = STATE.ATTACK1
 		
 		if is_climbing && Input.is_action_just_pressed("jump"):
@@ -194,7 +202,7 @@ func move(direction):
 		if Input.is_action_just_pressed("throw") && Global.is_axePicked && !is_cooldown:
 			currentState = STATE.THROW
 		
-		if Input.is_action_just_pressed("attack") && !is_cooldown:
+		if _attack_pressed() && !is_cooldown:
 			if $Sounds.playing == false:
 				$Sounds.playing = false
 			currentState = STATE.ATTACK1
@@ -234,7 +242,7 @@ func jump(direction, delta):
 	if !is_on_floor() && !groundRayCast.is_colliding() && jumpTimer >= jumpTimerMax:
 		velocity.y += gravity * delta * 2
 	
-	if Input.is_action_just_pressed("attack") && !is_cooldown:
+	if _attack_pressed() && !is_cooldown:
 		numOfAttacksInAir -= 1
 		currentState = STATE.ATTACK1
 	
@@ -247,7 +255,7 @@ func fall(direction, delta):
 		animPlayer.play("fall")
 		velocity.y += gravity * delta * 1.5
 		changeHorizontalPos(direction)
-		if Input.is_action_just_pressed("attack") && !is_cooldown:
+		if _attack_pressed() && !is_cooldown:
 			numOfAttacksInAir -= 1
 			currentState = STATE.ATTACK1
 		
@@ -301,7 +309,7 @@ func crouch():
 		if Input.is_action_just_pressed("left") || Input.is_action_just_pressed("right"):
 			currentState = STATE.CROUCHWALK
 		
-		if Input.is_action_just_pressed("attack") && !is_cooldown:
+		if _attack_pressed() && !is_cooldown:
 			currentState = STATE.CROUCHATTACK
 
 func crouchWalk(direction):
@@ -325,7 +333,7 @@ func crouchWalk(direction):
 				changeCollision()
 				currentState = STATE.MOVE
 		
-		if Input.is_action_just_pressed("attack") && !is_cooldown:
+		if _attack_pressed() && !is_cooldown:
 			currentState = STATE.CROUCHATTACK
 
 func crouchAttack():
@@ -346,41 +354,68 @@ func crouchAttack():
 		velocity.x = move_toward(velocity.x, 0, SPEED)
 		currentState = STATE.CROUCH
 
+func _attack_pressed() -> bool:
+	return !_skills_panel.is_open() && Input.is_action_just_pressed("attack")
+
+func _start_swing(clip: StringName, audio: AudioStreamPlayer):
+	_swing_clip = clip
+	var swing := AudioStreamRandomizer.new()
+	swing.add_stream(0, soundSwing)
+	swing.random_pitch = 2
+	audio.stream = swing
+	audio.play()
+	animPlayer.play(clip)
+
 func attack():
-	if !is_on_floor() && numOfAttacksInAir >= 0:
-		if animPlayer.current_animation != "attack1":
-			var randStream = AudioStreamRandomizer.new()
-			randStream.add_stream(0, soundSwing)
-			randStream.random_pitch = 2
-			$Sounds.stream = randStream
-			$Sounds.play()
-		
-		animPlayer.play("attack1")
-		velocity.y = -40
-		velocity.x = 0
-		await animPlayer.animation_finished
-		currentState = STATE.FALL
-	elif !is_on_floor() && numOfAttacksInAir < 0:
-		currentState = STATE.FALL
-	else:
-		if animPlayer.current_animation != "attack1":
-			var randStream = AudioStreamRandomizer.new()
-			randStream.add_stream(0, soundSwing)
-			randStream.random_pitch = 2
-			$ParallelSFX.stream = randStream
-			$ParallelSFX.play()
-		
-		animPlayer.play("attack1")
-		velocity.x = 0
-		await animPlayer.animation_finished
-		setOnCooldown()
-		if Input.is_action_pressed("left") || Input.is_action_pressed("right"):
-			currentState = STATE.MOVE
-		elif !is_on_floor():
+	if _swing_clip == &"":
+		_swing_started_on_ground = is_on_floor()
+		_queue_followup = false
+		if !_swing_started_on_ground && numOfAttacksInAir < 0:
 			currentState = STATE.FALL
-		else:
-			velocity.x = move_toward(velocity.x, 0, SPEED)
-			currentState = STATE.IDLE
+			return
+		_start_swing(&"attack1", $ParallelSFX if _swing_started_on_ground else $Sounds)
+	elif _swing_started_on_ground && is_on_floor() && Global.combat_progress.double_strike_learned && _attack_pressed() && animPlayer.current_animation_position >= COMBO_BUFFER_START:
+		_queue_followup = true
+	velocity.x = 0
+	if !_swing_started_on_ground && !is_on_floor():
+		velocity.y = -40
+
+func _followup_attack():
+	velocity.x = 0
+	if !is_on_floor():
+		_cancel_swing()
+		setOnCooldown()
+		currentState = STATE.FALL
+
+func _on_swing_finished(clip: StringName):
+	if _swing_clip != clip || !(currentState in [STATE.ATTACK1, STATE.ATTACK2]):
+		return
+	if clip == &"attack1" && _queue_followup && is_on_floor() && !_skills_panel.is_open():
+		_queue_followup = false
+		_followup_targets.clear()
+		currentState = STATE.ATTACK2
+		_start_swing(&"attack2", $ParallelSFX)
+		return
+	_finish_swing()
+
+func _finish_swing():
+	var ground_swing := _swing_started_on_ground
+	_cancel_swing()
+	if ground_swing:
+		setOnCooldown()
+	if !is_on_floor():
+		currentState = STATE.FALL
+	elif Input.is_action_pressed("left") || Input.is_action_pressed("right"):
+		currentState = STATE.MOVE
+	else:
+		currentState = STATE.IDLE
+
+func _cancel_swing():
+	if _swing_clip != &"":
+		$AttackDirection/DamageBox/HitBox/CollisionPolygon2D.set_deferred("disabled", true)
+	_swing_clip = &""
+	_queue_followup = false
+	_followup_targets.clear()
 
 func takeHit():
 	if animPlayer.current_animation != "hit":
@@ -518,6 +553,7 @@ func getInvulnerable():
 	$"AttackDirection/DamageBox/HurtBox/CollisionShape2D".disabled = false
 
 func hpCheckSubtract(enemyDamage):
+	_cancel_swing()
 	currentHealth -= enemyDamage
 	if currentHealth <= 0:
 		currentHealth = 0
@@ -535,12 +571,21 @@ func checkForUpCollision():
 	return false
 
 func _on_hit_box_area_entered(area):
+	if _swing_clip == &"":
+		return
+	var base_damage: int = damage
+	if _swing_clip == &"attack2":
+		var id: int = area.get_instance_id()
+		if _followup_targets.has(id):
+			return
+		_followup_targets[id] = true
+		base_damage = FOLLOWUP_DAMAGE
 	var randStream = AudioStreamRandomizer.new()
 	randStream.add_stream(0, swordHit)
 	randStream.random_pitch = 2
 	$Sounds.stream = randStream
 	$Sounds.play()
-	Events.emit_signal("playerAttack", damage + Global.combat_progress.bonus_damage(), area)
+	Events.emit_signal("playerAttack", base_damage + Global.combat_progress.bonus_damage(), area)
 
 func _on_crouch_hit_box_area_entered(area):
 	var randStream = AudioStreamRandomizer.new()
@@ -623,8 +668,8 @@ func saveData():
 		"pos_x" : position.x,
 		"pos_y" : position.y,
 		"currentHealth" : currentHealth,
-		"currentState" : currentState,
-		"is_cooldown" : is_cooldown,
+		"currentState" : STATE.IDLE if currentState in [STATE.ATTACK1, STATE.ATTACK2] else currentState,
+		"is_cooldown" : false,
 		"velocity.x" : velocity.x,
 		"velocity.y" : velocity.y,
 		"numOfAttacksInAir" : numOfAttacksInAir

@@ -6,6 +6,7 @@ signal leveled_up(level: int)
 const SCROLL_KEY := "SawmillCircularStrikeScroll"
 const STRENGTH_REQUIRED := 2
 const AGILITY_REQUIRED := 2
+const DOUBLE_STRIKE_AGILITY := 2
 const ATTR_POINTS := 3
 const ATTRS := ["strength", "agility", "vitality"]
 const GATE_KNIGHT_XP := 120
@@ -16,6 +17,7 @@ const SCROLL_XP := 40
 var attributes := {"strength": 1, "agility": 1, "vitality": 1}
 var points_left := ATTR_POINTS
 var circular_strike_learned := false
+var double_strike_learned := false
 var level := 1
 var xp := 0
 var rewarded := {}
@@ -26,7 +28,7 @@ func threshold(target_level: int) -> int:
 
 func skill_points() -> int:
 	@warning_ignore("integer_division")
-	return maxi(0, level / 2 - int(circular_strike_learned))
+	return maxi(0, level / 2 - int(circular_strike_learned) - int(double_strike_learned))
 
 func award_xp(source_id: String, amount: int) -> bool:
 	if source_id.is_empty() || amount <= 0 || rewarded.has(source_id):
@@ -65,6 +67,16 @@ func learn(has_scroll: bool) -> bool:
 	changed.emit()
 	return true
 
+func can_learn_double_strike() -> bool:
+	return !double_strike_learned && skill_points() > 0 && attributes["agility"] >= DOUBLE_STRIKE_AGILITY
+
+func learn_double_strike() -> bool:
+	if !can_learn_double_strike():
+		return false
+	double_strike_learned = true
+	changed.emit()
+	return true
+
 func bonus_damage() -> int:
 	return 2 * (int(attributes["strength"]) - 1)
 
@@ -78,6 +90,7 @@ func snapshot() -> Dictionary:
 	return {
 		"attributes": attributes.duplicate(),
 		"circular_strike_learned": circular_strike_learned,
+		"double_strike_learned": double_strike_learned,
 		"rewards": rewarded.duplicate(),
 	}
 
@@ -110,4 +123,5 @@ func restore(data: Dictionary, gate_defeated := false, forest_cleared := {}):
 		attributes[key] = 1 + spent
 		points_left -= spent
 	circular_strike_learned = data.get("circular_strike_learned", false) == true
+	double_strike_learned = data.get("double_strike_learned", false) == true
 	changed.emit()
