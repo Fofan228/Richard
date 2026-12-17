@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="GDScript" id="Driver"]
+script/source = "extends Node
+
+func _ready():
+	var driver := Node.new()
+	driver.set_script(preload(\"res://tests/campaign_smoke_driver.gd\"))
+	get_tree().root.add_child.call_deferred(driver)
+"
+
+[node name="CampaignSmoke" type="Node"]
+script = SubResource("Driver")

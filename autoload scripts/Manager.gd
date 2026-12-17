@@ -15,12 +15,13 @@ func _ready():
 	Events.connect("loadPressed", Callable(self, "_on_load_pressed"))
 
 func _process(_delta):
-	if get_parent().has_node("Menu"):
+	if get_parent().has_node("Menu") || (get_tree().current_scene && get_tree().current_scene.is_in_group("NoHUD")):
 		healthBar.visible = false
 	else:
 		healthBar.visible = true
 	
-	if (Input.is_action_just_pressed("ui_cancel") && !get_parent().has_node("Menu") 
+	if (Input.is_action_just_pressed("ui_cancel") && !get_parent().has_node("Menu")
+	&& !(get_tree().current_scene && get_tree().current_scene.is_in_group("NoHUD"))
 	&& optionsNode != null && optionsNode.visible != true
 	&& gameOverWindow != null && gameOverWindow.visible != true):
 		isGamePaused = !isGamePaused
@@ -49,9 +50,14 @@ func _on_load_pressed():
 	isGamePaused = !isGamePaused
 
 func save_game(save_path: String = "user://savegame.save"):
+	var levelNode = get_tree().current_scene
+	if !is_instance_valid(levelNode) || !levelNode.has_method("saveData"):
+		return
 	var saveFile = FileAccess.open(save_path, FileAccess.WRITE)
+	if saveFile == null:
+		push_warning("Не удалось открыть сохранение для записи")
+		return
 	var saveNodes = get_tree().get_nodes_in_group("Persist")
-	var levelNode = get_tree().get_first_node_in_group("Persist")
 	var scene = PackedScene.new()
 	scene.pack(levelNode)
 	match levelNode.get_name():
@@ -62,26 +68,29 @@ func save_game(save_path: String = "user://savegame.save"):
 		"CastleLevel":
 			Global.savedLevels[2] = scene
 	
-	var playerNode = levelNode.find_child("Player").get_child(0)
+	var playerNode = levelNode.get_node("Player").get_child(-1)
 	
 	# firstly saving level and player nodes
 	var level_data = levelNode.saveData()
 	level_data["gate_knight_defeated"] = Global.gate_knight_defeated
 	level_data["forest_cleared"] = Global.forest_cleared
 	level_data["combat_progress"] = Global.combat_progress.snapshot()
+	level_data["has_axe"] = Global.is_axePicked || Global.is_axeThrown
+	level_data["dungeon_gate_open"] = Global.is_dungeonGateOpen
+	level_data["road_bridge_open"] = Global.road_bridge_open
 	level_data["max_health"] = Global.playerMaxHealth
+	level_data["health"] = playerNode.currentHealth
 	saveFile.store_line(JSON.stringify(level_data))
-	saveFile.store_line(JSON.stringify(saveNodes[saveNodes.find(playerNode)].call("saveData")))
+	saveFile.store_line(JSON.stringify(playerNode.saveData()))
 	for node in saveNodes:
+		if node == playerNode || node == levelNode:
+			continue
 		if node.scene_file_path.is_empty():
 			print("сохраняемый узел '%s' не является экземпляром сцены, пропущен" % node.name)
 			continue
 		
 		if !node.has_method("saveData"):
 			print("'%s' не имеет функции saveData(), пропущен" % node.name)
-			continue
-		
-		if node == playerNode || node == levelNode:
 			continue
 		
 		var nodeData = node.call("saveData")
@@ -161,13 +170,16 @@ func loadLevel(saveFile):
 	Global.forest_cleared = nodeData.get("forest_cleared", {})
 	nodeData.erase("forest_cleared")
 	Global.combat_progress.restore(nodeData.get("combat_progress", {}), Global.gate_knight_defeated, Global.forest_cleared)
-	Global.playerMaxHealth = int(nodeData.get("max_health", 80 + Global.combat_progress.bonus_health()))
-	nodeData.erase("max_health")
 	nodeData.erase("combat_progress")
-	if Global.gate_knight_defeated:
-		Global.is_axePicked = true
-		Global.is_axeThrown = false
-	
+	Global.is_axePicked = Global.gate_knight_defeated || nodeData.get("has_axe", Global.is_axePicked)
+	Global.is_axeThrown = false
+	Global.is_dungeonGateOpen = nodeData.get("dungeon_gate_open", nodeData.get("is_gateOpen", Global.is_dungeonGateOpen))
+	Global.road_bridge_open = nodeData.get("road_bridge_open", nodeData.get("is_leverActivated", false))
+	Global.playerMaxHealth = maxi(1, int(nodeData.get("max_health", 80 + Global.combat_progress.bonus_health())))
+	Global.playerCurrentHealth = clampi(int(nodeData.get("health", Global.playerCurrentHealth)), 1, Global.playerMaxHealth)
+	for key in ["has_axe", "dungeon_gate_open", "road_bridge_open", "max_health", "health"]:
+		nodeData.erase(key)
+
 	var newObject
 	if nodeData["filename"] == "" && Global.savedLevels[0] != null:
 		match nodeData["nodeName"]:
