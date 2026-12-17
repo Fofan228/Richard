@@ -109,6 +109,7 @@ func _on_player_attack(damage: int, area: Area2D):
 	if hp == 0:
 		var key := "WyvernDefeated" if wyvern else "GriffinDefeated"
 		Global.forest_cleared[key] = true
+		Global.combat_progress.award_xp("hunt/" + key, 250 if wyvern else 180)
 		Global.sendNotification.emit("Виверна повержена. Путь к финишу открыт." if wyvern else "Грифон повержен. Открылся короткий путь.")
 		_enter(Phase.FALLEN, 0.72)
 

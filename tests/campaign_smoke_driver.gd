@@ -236,7 +236,7 @@ func _wyvern_route():
 	for i in 3:
 		Events.playerAttack.emit(65, dragon.get_node("Hurt"))
 	await _frames(50)
-	if !_check(Global.forest_cleared.has("WyvernDefeated"), "wyvern victory was not recorded"):
+	if !_check(Global.forest_cleared.has("WyvernDefeated") && Global.combat_progress.rewarded.get("hunt/WyvernDefeated") == 250, "wyvern victory or XP was not recorded"):
 		return
 	await _use_at(2135, -61)
 	_check(get_tree().current_scene.name == "HuntEnding", "final gate did not display the campaign ending")
@@ -267,10 +267,18 @@ func _griffin_route():
 	await _frames(50)
 	if !_check(Global.forest_cleared.has("GriffinDefeated") && !stage.has_node("HuntBoss"), "griffin victory was not recorded"):
 		return
+	var progress = Global.combat_progress
+	var saved_xp: int = progress.xp
+	var saved_level: int = progress.level
 	Manager.save_game(SLOT)
 	Global.forest_cleared.clear()
+	progress.restore({})
 	Manager.load_game(SLOT)
 	await _frames(18)
+	if !_check(progress.xp == saved_xp && progress.level == saved_level &&
+		progress.rewarded.get("hunt/GriffinDefeated") == 180 &&
+		!progress.award_xp("hunt/GriffinDefeated", 180), "griffin XP or level did not persist"):
+		return
 	if !_check(Global.forest_cleared.has("GriffinDefeated") && !get_tree().current_scene.has_node("HuntBoss"),
 		"griffin respawned after save/load"):
 		return
