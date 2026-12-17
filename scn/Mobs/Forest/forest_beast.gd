@@ -3,8 +3,6 @@ extends Node2D
 enum Kind { WOLF, SPIDER }
 enum Phase { WATCH, WARN, LUNGE, RECOVER, CLIMB, HURT, DEAD }
 
-const WOLF = preload("res://scn/Mobs/Forest/wolf.gd")
-const SPIDER = preload("res://scn/Mobs/Forest/spider.gd")
 const RUSTLE = preload("res://assets/sounds/GRASS - Pre Jump 8.wav")
 const SWISH = preload("res://assets/sounds/woosh 2.wav")
 const IMPACT = preload("res://assets/sounds/BloodSound1.wav")
@@ -22,7 +20,7 @@ var landed_hit := false
 var source: Vector2
 var target: Vector2
 var bounds: Vector2
-var art: Node2D
+@onready var art = $Art
 @onready var level = get_parent().get_parent()
 @onready var home := position
 
@@ -38,15 +36,12 @@ func _ready():
 		$Hurt/Shape.shape.size = Vector2(80, 72)
 		$Strike/Shape.shape.size = Vector2(86, 56)
 		$Strike.position = Vector2(0, -29)
-		art = SPIDER.new()
 	else:
 		hp = 90
-		art = WOLF.new()
 	for i in level.TRAIL.size() - 1:
 		if level.TRAIL[i].x <= home.x && home.x < level.TRAIL[i + 1].x:
 			bounds = Vector2(level.TRAIL[i].x + 64, level.TRAIL[i + 1].x - 64)
 			break
-	add_child(art)
 
 func _physics_process(delta):
 	var player = level.player
@@ -91,10 +86,10 @@ func _physics_process(delta):
 				_change(Phase.WATCH)
 		Phase.DEAD:
 			position.y = lerpf(source.y, home.y, t * t)
-			modulate.a = 1.0 - t * t
+			modulate.a = 1.0 - smoothstep(0.85, 1.0, t)
 			if t >= 1.0:
 				queue_free()
-	art.queue_redraw()
+	art.update_pose()
 
 func _watch(dx: float, player: Vector2, delta: float):
 	var in_reach := player.y <= home.y + 10 && player.x > bounds.x - 64 && player.x < bounds.y + 64
