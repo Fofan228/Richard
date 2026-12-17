@@ -1,4 +1,4 @@
-[gd_scene load_steps=51 format=3 uid="uid://htdp8cypyob1"]
+[gd_scene load_steps=51 format=3 uid="uid://bde5n2r64wx1j"]
 
 [ext_resource type="Texture2D" uid="uid://ckatbp0tk6t3g" path="res://assets/knight/attack1_sheet.png" id="1_7wcrq"]
 [ext_resource type="Texture2D" uid="uid://3hribx0y7cll" path="res://assets/knight/attack2_sheet.png" id="2_pc03h"]

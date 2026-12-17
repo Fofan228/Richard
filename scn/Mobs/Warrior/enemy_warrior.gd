@@ -118,7 +118,7 @@ func attack():
 
 func fall():
 	animPlayer.play("fall")
-	if is_inChaseArea:
+	if is_inChaseArea && direction is Vector2:
 		velocity.x = direction.x * speed
 
 func jump():

@@ -1,0 +1,35 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scn/Mobs/Forest/forest_beast.gd" id="1_ai"]
+
+[sub_resource type="RectangleShape2D" id="Body"]
+resource_local_to_scene = true
+size = Vector2(124, 76)
+
+[sub_resource type="RectangleShape2D" id="Bite"]
+resource_local_to_scene = true
+size = Vector2(56, 46)
+
+[node name="ForestBeast" type="Node2D"]
+script = ExtResource("1_ai")
+
+[node name="Hurt" type="Area2D" parent="."]
+position = Vector2(0, -46)
+collision_layer = 16
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Hurt"]
+shape = SubResource("Body")
+
+[node name="Strike" type="Area2D" parent="."]
+position = Vector2(-54, -46)
+collision_layer = 0
+collision_mask = 8
+
+[node name="Shape" type="CollisionShape2D" parent="Strike"]
+shape = SubResource("Bite")
+
+[node name="Sound" type="AudioStreamPlayer2D" parent="."]
+volume_db = -6.0
+max_distance = 700.0
+bus = &"Sfx"
