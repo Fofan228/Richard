@@ -37,6 +37,26 @@ func _run():
 				push_error("Forest animation did not advance to its last frame")
 				quit(1)
 				return
+		mob._change(mob.Phase.WARN, 0.6)
+		mob.elapsed = 0.30
+		art.update_pose()
+		if sprite.scale.y >= 1.94 or sprite.position.y <= -49.0:
+			push_error("Missing foot-anchored windup compression")
+			quit(1)
+			return
+		mob._change(mob.Phase.DEAD, 0.78)
+		mob.elapsed = 0.55
+		art.update_pose()
+		if sprite.frame != 7:
+			push_error("Death must hold the final pose before fading")
+			quit(1)
+			return
+		mob.facing = -1.0
+		art.update_pose()
+		if sprite.flip_h != (mob == wolf):
+			push_error("Wolf must mirror without flipping the front-facing spider")
+			quit(1)
+			return
 		mob._change(mob.Phase.WATCH)
 		mob.running = true
 		art.update_pose()

@@ -85,8 +85,8 @@ func _physics_process(delta):
 			if t >= 1.0:
 				_change(Phase.WATCH)
 		Phase.DEAD:
-			position.y = lerpf(source.y, home.y, t * t)
-			modulate.a = 1.0 - smoothstep(0.85, 1.0, t)
+			position.y = lerpf(source.y, home.y, pow(minf(t / 0.63, 1.0), 2.0))
+			modulate.a = 1.0 - smoothstep(0.79, 1.0, t)
 			if t >= 1.0:
 				queue_free()
 	art.update_pose()
@@ -135,7 +135,7 @@ func _on_player_attack(damage, area):
 		Global.forest_cleared[str(name)] = true
 		Global.combat_progress.award_xp("black_pine/" + str(name), Global.combat_progress.FOREST_ENEMY_XP)
 		$Hurt.set_deferred("monitorable", false)
-		_change(Phase.DEAD, 0.43)
+		_change(Phase.DEAD, 0.78)
 	else:
 		_change(Phase.HURT, 0.85 if kind == Kind.SPIDER else 0.34)
 		var knock := signf(position.x - level.player.position.x) * 36
